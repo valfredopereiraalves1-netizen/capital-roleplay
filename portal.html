@@ -54,6 +54,16 @@
 @media(max-width:760px){.discord-community{padding:56px 0}.discord-community-inner{grid-template-columns:1fr;gap:28px}.discord-live-card{max-width:500px;margin-inline:auto}}
 @media(max-width:420px){.discord-live-head{padding:17px}.discord-live-stats{padding:13px 17px}.discord-live-content{padding:0 17px 17px}.discord-live-footer{align-items:flex-start;flex-direction:column;padding:14px 17px}.discord-live-join{width:100%}}
 @media(prefers-reduced-motion:reduce){.discord-live-card,.discord-live-join{transition:none}}
+.account-strip{position:relative;z-index:4;border-bottom:1px solid var(--line);background:linear-gradient(90deg,hsl(var(--violet) / .13),hsl(262 50% 5% / .88));}
+.account-strip[hidden]{display:none}
+.account-strip-inner{width:min(1180px,calc(100% - 40px));margin:0 auto;padding:13px 0;display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.account-profile{display:flex;align-items:center;gap:10px;min-width:190px;max-width:100%;padding:8px 13px 8px 8px;border:1px solid hsl(var(--violet) / .23);border-radius:9px;background:rgba(255,255,255,.035)}
+.account-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;object-fit:cover;background:#30243a;border:1px solid hsl(var(--pink) / .3)}
+.account-profile-copy{min-width:0;display:flex;flex-direction:column;gap:3px}
+.account-platform{font-size:8px;font-weight:800;letter-spacing:.16em;color:hsl(290 85% 78%)}
+.account-profile-copy strong{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--white);font-size:12px}
+.account-state{color:var(--muted);font-size:9px}
+@media(max-width:600px){.account-strip-inner{justify-content:flex-start;width:calc(100% - 28px);gap:8px}.account-profile{flex:1 1 100%;min-width:0}.account-profile-copy strong{max-width:calc(100vw - 110px)}}
 .auth-feedback{width:100%;flex-basis:100%;min-height:18px;margin:-7px 0 0;color:#d8c8e6;font-size:11px;line-height:1.6}
 .roblox-button{border-color:rgba(82,190,133,.42)!important;background:linear-gradient(115deg,rgba(34,139,91,.18),rgba(23,91,67,.12))!important;box-shadow:0 0 0 1px rgba(82,190,133,.06),0 8px 24px rgba(34,139,91,.12)}
 .roblox-button:hover{border-color:rgba(99,220,157,.75)!important;background:linear-gradient(115deg,#238b5b,#176a48)!important}
@@ -90,6 +100,18 @@
   </nav>
  </div>
 </header>
+<section class="account-strip" id="accountProfiles" hidden aria-label="Contas conectadas">
+ <div class="account-strip-inner">
+  <div class="account-profile" id="discordProfile">
+   <img class="account-avatar" id="discordAvatar" alt="Foto do perfil Discord">
+   <div class="account-profile-copy"><span class="account-platform">DISCORD</span><strong id="discordName">Carregando…</strong><small class="account-state" id="discordState">Conta conectada</small></div>
+  </div>
+  <div class="account-profile" id="robloxProfile">
+   <img class="account-avatar" id="robloxAvatar" alt="Foto do perfil Roblox">
+   <div class="account-profile-copy"><span class="account-platform">ROBLOX</span><strong id="robloxName">Aguardando vínculo</strong><small class="account-state" id="robloxState">Conecte sua conta Roblox</small></div>
+  </div>
+ </div>
+</section>
 <main>
  <section class="home-hero">
   <div class="container hero-layout">
@@ -245,10 +267,48 @@
    robloxButton.disabled=false;
   }
  });
+ async function renderConnectedAccounts(session){
+  const strip=document.getElementById("accountProfiles");
+  if(!session||!session.user){strip.hidden=true;return;}
+  const user=session.user;
+  const identities=Array.isArray(user.identities)?user.identities:[];
+  const discordIdentity=identities.find(item=>item.provider==="discord");
+  const discordData=(discordIdentity&&discordIdentity.identity_data)||{};
+  const meta=user.user_metadata||{};
+  const discordName=discordData.global_name||discordData.username||meta.full_name||meta.name||meta.username||"Conta Discord";
+  let discordAvatar=discordData.avatar_url||discordData.picture||meta.avatar_url||meta.picture||"";
+  const discordId=(discordIdentity&&discordIdentity.id)||discordData.sub||"";
+  if(!discordAvatar&&discordId&&discordData.avatar)discordAvatar="https://cdn.discordapp.com/avatars/"+discordId+"/"+discordData.avatar+".png?size=128";
+  const discordImg=document.getElementById("discordAvatar");
+  discordImg.src=discordAvatar||"https://cdn.discordapp.com/embed/avatars/0.png";
+  document.getElementById("discordName").textContent=discordName;
+  document.getElementById("discordState").textContent="Conta conectada";
+  try{
+   const {data:link,error}=await client.from("roblox_links").select("roblox_username,roblox_display_name,roblox_avatar_url,roblox_profile_url").eq("user_id",user.id).maybeSingle();
+   if(error)throw error;
+   const robloxImg=document.getElementById("robloxAvatar");
+   if(link){
+    robloxImg.src=link.roblox_avatar_url||"https://tr.rbxcdn.com/30DAY-AvatarHeadshot-Default/150/150/AvatarHeadshot/Png/noFilter";
+    document.getElementById("robloxName").textContent=link.roblox_display_name||link.roblox_username||"Conta Roblox";
+    document.getElementById("robloxState").textContent="@"+(link.roblox_username||"conectada");
+   }else{
+    robloxImg.src="https://www.roblox.com/favicon.ico";
+    document.getElementById("robloxName").textContent="Não conectado";
+    document.getElementById("robloxState").textContent="Use “Entrar com Roblox” para vincular";
+   }
+  }catch(error){
+   console.warn("Não foi possível carregar o perfil Roblox:",error);
+   document.getElementById("robloxAvatar").src="https://www.roblox.com/favicon.ico";
+   document.getElementById("robloxName").textContent="Roblox";
+   document.getElementById("robloxState").textContent="Não foi possível carregar o vínculo";
+  }
+  strip.hidden=false;
+ }
  client.auth.getSession().then(({data})=>{
-  if(data&&data.session)say("Discord conectado. Agora você já pode vincular sua conta Roblox.");
+  if(data&&data.session){say("Discord conectado. Agora você já pode vincular sua conta Roblox.");renderConnectedAccounts(data.session);}
   else say("Entre com Discord primeiro; depois conecte sua conta Roblox.");
  }).catch(()=>say("Entre com Discord para começar a vinculação."));
+ client.auth.onAuthStateChange((_event,session)=>{renderConnectedAccounts(session);});
 })();
 </script>
 <script src="motion.js?v=20261120-2" defer></script><script src="navigation.js?v=20261120-2" defer></script></body>
