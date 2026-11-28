@@ -65,6 +65,7 @@
 .account-state{color:var(--muted);font-size:9px}
 @media(max-width:600px){.account-strip-inner{justify-content:flex-start;width:calc(100% - 28px);gap:8px}.account-profile{flex:1 1 100%;min-width:0}.account-profile-copy strong{max-width:calc(100vw - 110px)}}
 .auth-feedback{width:100%;flex-basis:100%;min-height:18px;margin:-7px 0 0;color:#d8c8e6;font-size:11px;line-height:1.6}
+.logout-accounts-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 15px;border:1px solid rgba(255,105,125,.42);border-radius:8px;background:rgba(160,45,70,.13);color:#ffdce3;font:700 10px Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:background .2s ease,border-color .2s ease,transform .2s ease}.logout-accounts-button:hover{background:rgba(190,55,80,.23);border-color:rgba(255,130,145,.7);transform:translateY(-1px)}.logout-accounts-button:disabled{opacity:.55;cursor:wait;transform:none}.logout-accounts-button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}@media(max-width:600px){.logout-accounts-button{width:100%;min-height:44px}}
 .discord-button{border-color:#5865F2!important;background:#5865F2!important;box-shadow:0 8px 24px rgba(88,101,242,.2)}
 .discord-button:hover{border-color:#4752C4!important;background:#4752C4!important}
 .roblox-button{border-color:#3A404A!important;background:#20242B!important;box-shadow:0 8px 24px rgba(0,0,0,.22)}
@@ -112,6 +113,7 @@
    <img class="account-avatar" id="robloxAvatar" alt="Foto do perfil Roblox">
    <div class="account-profile-copy"><span class="account-platform">ROBLOX</span><strong id="robloxName">Aguardando vínculo</strong><small class="account-state" id="robloxState">Conecte sua conta Roblox</small></div>
   </div>
+  <button class="logout-accounts-button" id="logoutAccountsBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>Sair das contas</button>
  </div>
 </section>
 <main>
@@ -267,6 +269,34 @@
   }catch(error){
    console.error("Roblox OAuth:",error);say(error.message||"Não foi possível iniciar a conexão Roblox.");
    robloxButton.disabled=false;
+  }
+ });
+ const logoutButton=document.getElementById("logoutAccountsBtn");
+ logoutButton.addEventListener("click",async()=>{
+  logoutButton.disabled=true;discordButton.disabled=true;robloxButton.disabled=true;
+  say("Desconectando a conta Roblox e encerrando a sessão Discord…");
+  try{
+   const {data:sessionData,error:sessionError}=await client.auth.getSession();
+   if(sessionError)throw sessionError;
+   const session=sessionData&&sessionData.session;
+   if(session){
+    const response=await fetch(config.supabaseUrl+"/functions/v1/roblox-link",{
+     method:"POST",
+     headers:{"Content-Type":"application/json","apikey":config.supabaseAnonKey,"Authorization":"Bearer "+session.access_token},
+     body:JSON.stringify({action:"unlink"})
+    });
+    let result={};try{result=await response.json();}catch(_){}
+    if(!response.ok||!result.success)throw new Error(result.error||"Não foi possível desvincular o Roblox.");
+   }
+   const {error:signOutError}=await client.auth.signOut({scope:"local"});
+   if(signOutError)throw signOutError;
+   document.getElementById("accountProfiles").hidden=true;
+   say("Você saiu das contas. O vínculo Roblox foi removido e o Discord foi desconectado deste site.");
+  }catch(error){
+   console.error("Logout das contas:",error);
+   say(error.message||"Não foi possível sair das contas. Tente novamente.");
+  }finally{
+   logoutButton.disabled=false;discordButton.disabled=false;robloxButton.disabled=false;
   }
  });
  async function renderConnectedAccounts(session){
