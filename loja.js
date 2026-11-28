@@ -21,7 +21,7 @@
   const robloxResult = params.get("roblox");
   if (robloxResult) {
     const messages = {
-      connected: "Conta Roblox conectada com sucesso à sua conta Discord.",
+      connected: "Conta Roblox conectada e cargo Verificado solicitado ao bot.",\n      connected_role_pending: "Conta Roblox conectada. Falta configurar o webhook do bot para entregar o cargo Verificado.",
       expired: "A solicitação expirou. Tente conectar novamente.",
       cancelled: "A conexão Roblox foi cancelada.",
       token_error: "O Roblox não concluiu a autorização. Tente novamente.",
