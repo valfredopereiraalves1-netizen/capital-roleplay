@@ -54,7 +54,7 @@
       form.reset();
       feedback.textContent = "Inscrição recebida! A administração foi avisada pelo Discord.";
     } catch (error) {
-      console.error("Capital Roleplay registration:", error);
+      console.error("Metrópole Roleplay registration:", error);
       const message = String(error && error.message || "");
       if (message.startsWith("SAVE:")) {
         feedback.textContent = "Não foi possível salvar a inscrição. Confira os dados e tente novamente.";
