@@ -1,6 +1,6 @@
-# Capital Roleplay
+# Metrópole Roleplay
 
-Site público da comunidade Capital Roleplay no Roblox, com identidade visual preta e dourada.
+Site público da comunidade Metrópole Roleplay no Roblox, com identidade visual preta e dourada.
 
 ## Arquivos
 - `index.html`: página pública e formulário de inscrições.
