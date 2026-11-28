@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d0714"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<meta name="description" content="Capital Roleplay — portal oficial da comunidade de roleplay no Roblox. Conheça os departamentos, acompanhe os comunicados e participe.">
-<title>Capital Roleplay | Portal</title>
+<meta name="description" content="Metrópole Roleplay — portal oficial da comunidade de roleplay no Roblox. Conheça os departamentos, acompanhe os comunicados e participe.">
+<title>Metrópole Roleplay | Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 
 <link rel="stylesheet" href="styles.css">
 
 <style>
-/* Discord integrado à identidade visual da Capital Roleplay */
+/* Discord integrado à identidade visual da Metrópole Roleplay */
 .discord-community{
  position:relative;z-index:1;padding:clamp(58px,7vw,88px) 0;
  border-bottom:1px solid var(--line);
@@ -75,7 +75,7 @@
 
 <header class="site-header">
  <div class="header-inner">
-  <a class="brand" href="portal.html" aria-label="Capital Roleplay — início"><span class="brand-name">CAPITAL <span>ROLEPLAY</span></span></a>
+  <a class="brand" href="portal.html" aria-label="Metrópole Roleplay — início"><span class="brand-name">CAPITAL <span>ROLEPLAY</span></span></a>
   <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="navigation"><svg class="ui-icon menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <nav id="navigation" aria-label="Navegação principal">
    <a class="active" href="portal.html" aria-current="page">Início</a>
@@ -95,7 +95,7 @@
     <p class="lead">Uma comunidade construída para quem valoriza organização, imersão e experiências de roleplay. Acesse os canais oficiais, conheça nossa estrutura e faça parte da cidade.</p>
     <div class="actions">
      <a class="button primary" href="inscricoes.html">Faça sua inscrição</a>
-     <a class="button secondary discord-button" href="https://discord.gg/QbeEnRxfF" target="_blank" rel="noopener noreferrer" aria-label="Entrar no Discord oficial da Capital Roleplay, abre em nova aba">
+     <a class="button secondary discord-button" href="https://discord.gg/QbeEnRxfF" target="_blank" rel="noopener noreferrer" aria-label="Entrar no Discord oficial da Metrópole Roleplay, abre em nova aba">
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.2 7.1a13.7 13.7 0 0 1 7.6 0l1.1 1.2a12.5 12.5 0 0 1 2 7.1 10.8 10.8 0 0 1-3.2 1.6l-.8-1.2M9.1 15.8l-.8 1.2a10.8 10.8 0 0 1-3.2-1.6 12.5 12.5 0 0 1 2-7.1l1.1-1.2"/><path d="M9.2 13.1h.01M14.8 13.1h.01M9.3 13.1a2.7 2.7 0 0 0 5.4 0"/></svg>
       Entrar no Discord
      </a>
@@ -115,7 +115,7 @@
    <section class="discord-live-card" aria-label="Informações ao vivo do servidor Discord">
     <div class="discord-live-head">
      <div class="discord-live-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19.7 5.3A18.4 18.4 0 0 0 15.2 4l-.6 1.2a16.8 16.8 0 0 0-5.2 0L8.8 4a18.4 18.4 0 0 0-4.5 1.3C1.5 9.5.7 13.6 1.1 17.7a18.2 18.2 0 0 0 5.5 2.8l1.2-2a11.8 11.8 0 0 1-1.9-.9l.5-.4a13 13 0 0 0 11.2 0l.5.4a11.8 11.8 0 0 1-1.9.9l1.2 2a18.2 18.2 0 0 0 5.5-2.8c.5-4.8-.8-8.9-3.2-12.4ZM8.6 14.8c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Zm6.8 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Z"/></svg></div>
-     <div class="discord-live-title"><strong id="discordGuildName">Capital Roleplay | Recomeço #100</strong><span>Comunidade oficial no Discord</span></div>
+     <div class="discord-live-title"><strong id="discordGuildName">Metrópole Roleplay | Recomeço #100</strong><span>Comunidade oficial no Discord</span></div>
      <span class="discord-live-dot" aria-label="Widget ativo"></span>
     </div>
     <div class="discord-live-stats">
@@ -148,7 +148,7 @@
   </div>
  </section>
 </main>
-<footer class="site-footer"><div class="container footer-inner"><a class="brand footer-brand" href="portal.html"><span class="brand-name">CAPITAL <span>ROLEPLAY</span></span></a><span>© 2026 Capital Roleplay</span><a href="admin.html">Área administrativa</a></div></footer>
+<footer class="site-footer"><div class="container footer-inner"><a class="brand footer-brand" href="portal.html"><span class="brand-name">CAPITAL <span>ROLEPLAY</span></span></a><span>© 2026 Metrópole Roleplay</span><a href="admin.html">Área administrativa</a></div></footer>
 
 <script>
 (async function loadCapitalDiscordWidget(){
@@ -162,7 +162,7 @@
   const response=await fetch(endpoint,{headers:{Accept:"application/json"},cache:"no-store"});
   if(!response.ok)throw new Error("HTTP "+response.status);
   const data=await response.json();
-  byId("discordGuildName").textContent=data.name||"Capital Roleplay";
+  byId("discordGuildName").textContent=data.name||"Metrópole Roleplay";
   byId("discordOnlineCount").textContent=Number.isFinite(data.presence_count)?data.presence_count:"—";
   const channels=Array.isArray(data.channels)?data.channels:[];
   const members=Array.isArray(data.members)?data.members:[];
