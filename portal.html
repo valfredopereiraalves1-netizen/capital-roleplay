@@ -54,6 +54,10 @@
 @media(max-width:760px){.discord-community{padding:56px 0}.discord-community-inner{grid-template-columns:1fr;gap:28px}.discord-live-card{max-width:500px;margin-inline:auto}}
 @media(max-width:420px){.discord-live-head{padding:17px}.discord-live-stats{padding:13px 17px}.discord-live-content{padding:0 17px 17px}.discord-live-footer{align-items:flex-start;flex-direction:column;padding:14px 17px}.discord-live-join{width:100%}}
 @media(prefers-reduced-motion:reduce){.discord-live-card,.discord-live-join{transition:none}}
+.auth-feedback{width:100%;flex-basis:100%;min-height:18px;margin:-7px 0 0;color:#d8c8e6;font-size:11px;line-height:1.6}
+.roblox-button{border-color:rgba(82,190,133,.42)!important;background:linear-gradient(115deg,rgba(34,139,91,.18),rgba(23,91,67,.12))!important;box-shadow:0 0 0 1px rgba(82,190,133,.06),0 8px 24px rgba(34,139,91,.12)}
+.roblox-button:hover{border-color:rgba(99,220,157,.75)!important;background:linear-gradient(115deg,#238b5b,#176a48)!important}
+.auth-button:disabled{opacity:.65;cursor:wait;transform:none}
 </style>
 
 </head>
@@ -95,10 +99,14 @@
     <p class="lead">Uma comunidade construída para quem valoriza organização, imersão e experiências de roleplay. Acesse os canais oficiais, conheça nossa estrutura e faça parte da cidade.</p>
     <div class="actions">
      <a class="button primary" href="inscricoes.html">Faça sua inscrição</a>
-     <a class="button secondary discord-button" href="https://discord.gg/QbeEnRxfF" target="_blank" rel="noopener noreferrer" aria-label="Entrar no Discord oficial da Metrópole Roleplay, abre em nova aba">
+     <button class="button secondary discord-button" id="loginDiscordBtn" type="button" aria-label="Entrar com Discord">
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.2 7.1a13.7 13.7 0 0 1 7.6 0l1.1 1.2a12.5 12.5 0 0 1 2 7.1 10.8 10.8 0 0 1-3.2 1.6l-.8-1.2M9.1 15.8l-.8 1.2a10.8 10.8 0 0 1-3.2-1.6 12.5 12.5 0 0 1 2-7.1l1.1-1.2"/><path d="M9.2 13.1h.01M14.8 13.1h.01M9.3 13.1a2.7 2.7 0 0 0 5.4 0"/></svg>
-      Entrar no Discord
-     </a>
+      Entrar com Discord
+     </button>
+     <button class="button secondary roblox-button" id="loginRobloxBtn" type="button" aria-label="Conectar conta Roblox">
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5l14-2-2 14-14 2L5 5Z"/><path d="M9 9l6-1-1 6-6 1 1-6Z"/></svg>
+      Entrar com Roblox
+     </button>
      <a class="text-button" href="departamentos.html">Explorar departamentos <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
     </div>
    </div>
@@ -189,6 +197,59 @@
   status.textContent="Não foi possível sincronizar agora.";
   console.warn("Discord widget:",error);
  }
+})();
+</script>
+<p class="auth-feedback container" id="authFeedback" role="status" aria-live="polite"></p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+(function setupMetropoleLogin(){
+ const config=window.CAPITAL_CONFIG||{};
+ const feedback=document.getElementById("authFeedback");
+ const discordButton=document.getElementById("loginDiscordBtn");
+ const robloxButton=document.getElementById("loginRobloxBtn");
+ const say=message=>{if(feedback)feedback.textContent=message;};
+ if(!window.supabase||!config.supabaseUrl||!config.supabaseAnonKey){
+  say("A conexão de autenticação está indisponível no momento.");
+  return;
+ }
+ const client=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey);
+ const portalUrl="https://valfredopereiraalves1-netizen.github.io/capital-roleplay/portal.html";
+ discordButton.addEventListener("click",async()=>{
+  discordButton.disabled=true;robloxButton.disabled=true;say("Conectando ao Discord…");
+  try{
+   const {error}=await client.auth.signInWithOAuth({provider:"discord",options:{redirectTo:portalUrl}});
+   if(error)throw error;
+  }catch(error){
+   console.error("Discord OAuth:",error);say("Não foi possível iniciar o login Discord. Confira a configuração OAuth no Supabase.");
+   discordButton.disabled=false;robloxButton.disabled=false;
+  }
+ });
+ robloxButton.addEventListener("click",async()=>{
+  robloxButton.disabled=true;say("Verificando sua sessão Discord…");
+  try{
+   const {data,error}=await client.auth.getSession();
+   if(error)throw error;
+   const session=data&&data.session;
+   if(!session){say("Primeiro entre com Discord. Depois clique em Entrar com Roblox para vincular as contas.");robloxButton.disabled=false;return;}
+   say("Abrindo a autorização segura do Roblox…");
+   const response=await fetch(config.supabaseUrl+"/functions/v1/roblox-link",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":config.supabaseAnonKey,"Authorization":"Bearer "+session.access_token},
+    body:JSON.stringify({})
+   });
+   let result={};try{result=await response.json();}catch(_){}
+   if(!response.ok||!result.authorization_url)throw new Error(result.error||("HTTP "+response.status));
+   window.location.assign(result.authorization_url);
+  }catch(error){
+   console.error("Roblox OAuth:",error);say(error.message||"Não foi possível iniciar a conexão Roblox.");
+   robloxButton.disabled=false;
+  }
+ });
+ client.auth.getSession().then(({data})=>{
+  if(data&&data.session)say("Discord conectado. Agora você já pode vincular sua conta Roblox.");
+  else say("Entre com Discord primeiro; depois conecte sua conta Roblox.");
+ }).catch(()=>say("Entre com Discord para começar a vinculação."));
 })();
 </script>
 <script src="motion.js?v=20261120-2" defer></script><script src="navigation.js?v=20261120-2" defer></script></body>
