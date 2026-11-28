@@ -23,7 +23,7 @@
 .store-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid hsl(var(--pink) / .35);border-radius:7px;background:var(--sunset);color:white;font:700 12px Inter,sans-serif;cursor:pointer;transition:transform .2s ease,filter .2s ease}
 .store-button:hover{transform:translateY(-2px);filter:brightness(1.08)}
 .store-button.secondary{background:transparent;color:var(--text);border-color:var(--line)}
-.store-button:disabled{opacity:.55;cursor:wait;transform:none}
+.store-button:disabled{opacity:.55;cursor:wait;transform:none}\n.store-account-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}\n@media(max-width:560px){.store-account-actions{display:grid;grid-template-columns:1fr}.store-account-actions .store-button{width:100%}}
 .store-feedback{max-width:980px;margin:0 auto 22px;color:var(--muted);font-size:12px;line-height:1.7;text-align:center}
 .store-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;max-width:980px;margin:auto}
 .store-card{position:relative;display:flex;flex-direction:column;min-height:260px;padding:25px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,hsl(268 35% 12% / .94),hsl(262 50% 5% / .97));overflow:hidden;transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
@@ -48,7 +48,7 @@
 <div class="store-head"><p class="eyebrow">METRÓPOLE ROLEPLAY · LOJA OFICIAL</p><h1>Central de vendas</h1><p>Escolha o que deseja adquirir. Ao clicar, nossa equipe recebe sua solicitação e um atendimento privado é aberto no Discord.</p></div>
 <section class="store-account" aria-label="Conta Discord">
 <div class="store-user"><img class="store-avatar" id="accountAvatar" alt="" hidden><div><strong id="accountName">Você ainda não entrou</strong><small id="accountStatus">Entre com Discord para continuar.</small></div></div>
-<div><button class="store-button" id="discordLogin">Entrar com Discord</button><button class="store-button secondary" id="discordLogout" hidden>Sair</button></div>
+<div class="store-account-actions"><button class="store-button" id="discordLogin">Entrar com Discord</button><button class="store-button secondary" id="discordLogout" hidden>Sair</button><button class="store-button secondary" id="robloxConnect" hidden>Conectar conta Roblox</button></div>
 </section>
 <p class="store-feedback" id="storeFeedback" role="status" aria-live="polite">Entre com sua conta Discord para iniciar um atendimento de compra.</p>
 <section class="store-grid" id="productGrid" aria-label="Categorias de produtos">
