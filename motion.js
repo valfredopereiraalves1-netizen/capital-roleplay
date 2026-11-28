@@ -1,4 +1,4 @@
-/* Capital Roleplay — animações de entrada e navegação */
+/* Metrópole Roleplay — animações de entrada e navegação */
 (() => {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const header = document.querySelector('.site-header');
