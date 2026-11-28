@@ -91,7 +91,7 @@
   <div class="container hero-layout">
    <div class="hero-copy">
     <p class="eyebrow">ROBLOX · DISCORD · ROLEPLAY</p>
-    <h1>Capital<br><span>Roleplay.</span></h1>
+    <h1>Metrópole<br><span>Roleplay.</span></h1>
     <p class="lead">Uma comunidade construída para quem valoriza organização, imersão e experiências de roleplay. Acesse os canais oficiais, conheça nossa estrutura e faça parte da cidade.</p>
     <div class="actions">
      <a class="button primary" href="inscricoes.html">Faça sua inscrição</a>
@@ -108,7 +108,7 @@
   <div class="container discord-community-inner">
    <div class="discord-community-copy">
     <p class="eyebrow">NOSSA COMUNIDADE</p>
-    <h2>Encontre a Capital no Discord.</h2>
+    <h2>Encontre a Metrópole no Discord.</h2>
     <p>Acompanhe a comunidade, veja quem está online e acesse os canais oficiais do servidor.</p>
     <a class="button primary" href="https://discord.gg/QbeEnRxfF" target="_blank" rel="noopener noreferrer">Acessar servidor</a>
    </div>
@@ -135,7 +135,7 @@
  <section class="container home-about">
   <div class="section-heading"><p class="eyebrow">A COMUNIDADE</p><h2>Uma cidade. Muitas histórias.</h2></div>
   <div class="about-grid">
-   <p class="about-lead">O seu próximo capítulo começa na Capital.</p>
+   <p class="about-lead">O seu próximo capítulo começa na Metrópole.</p>
    <div><p>O portal reúne as informações essenciais da comunidade em um só lugar. Consulte os departamentos oficiais, acompanhe os comunicados da administração e envie sua inscrição para participar.</p><a class="inline-link" href="comunicados.html">Acompanhar comunicados <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a></div>
   </div>
  </section>
@@ -162,7 +162,7 @@
   const response=await fetch(endpoint,{headers:{Accept:"application/json"},cache:"no-store"});
   if(!response.ok)throw new Error("HTTP "+response.status);
   const data=await response.json();
-  byId("discordGuildName").textContent=data.name||"Metrópole Roleplay";
+  byId("discordGuildName").textContent="Metrópole Roleplay";
   byId("discordOnlineCount").textContent=Number.isFinite(data.presence_count)?data.presence_count:"—";
   const channels=Array.isArray(data.channels)?data.channels:[];
   const members=Array.isArray(data.members)?data.members:[];
