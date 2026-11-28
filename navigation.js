@@ -1,4 +1,4 @@
-/* Capital Roleplay — navegação móvel compartilhada */
+/* Metrópole Roleplay — navegação móvel compartilhada */
 (() => {
   const init = () => {
     const header = document.querySelector('.site-header');
