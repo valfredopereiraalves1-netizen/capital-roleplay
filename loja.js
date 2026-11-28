@@ -3,6 +3,7 @@
   const feedback = document.getElementById("storeFeedback");
   const loginButton = document.getElementById("discordLogin");
   const logoutButton = document.getElementById("discordLogout");
+  const robloxButton = document.getElementById("robloxConnect");
   const name = document.getElementById("accountName");
   const status = document.getElementById("accountStatus");
   const avatar = document.getElementById("accountAvatar");
@@ -14,8 +15,29 @@
   }
   const db = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
   const redirectTo = "https://valfredopereiraalves1-netizen.github.io/capital-roleplay/loja.html";
+  let currentSession = null;
+
+  const params = new URLSearchParams(window.location.search);
+  const robloxResult = params.get("roblox");
+  if (robloxResult) {
+    const messages = {
+      connected: "Conta Roblox conectada com sucesso à sua conta Discord.",
+      expired: "A solicitação expirou. Tente conectar novamente.",
+      cancelled: "A conexão Roblox foi cancelada.",
+      token_error: "O Roblox não concluiu a autorização. Tente novamente.",
+      profile_error: "Não foi possível confirmar o perfil Roblox.",
+      already_linked: "Esta conta Roblox ou Discord já está vinculada a outra conta.",
+      configuration_error: "A integração Roblox ainda precisa de configuração no servidor."
+    };
+    feedback.textContent = messages[robloxResult] || "Não foi possível concluir a conexão Roblox.";
+    params.delete("roblox");
+    const cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
+    window.history.replaceState({}, document.title, cleanUrl);
+  }
+
   async function refreshAccount() {
     const { data: { session }, error } = await db.auth.getSession();
+    currentSession = session || null;
     if (error) feedback.textContent = "Não foi possível verificar sua sessão. Atualize a página.";
     const user = session?.user;
     if (!user) {
@@ -24,19 +46,43 @@
       avatar.hidden = true;
       loginButton.hidden = false;
       logoutButton.hidden = true;
+      robloxButton.hidden = true;
       return;
     }
     const identity = (user.identities || []).find(item => item.provider === "discord");
     const profile = identity?.identity_data || user.user_metadata || {};
     name.textContent = profile.global_name || profile.full_name || profile.name || profile.username || "Conta conectada";
-    status.textContent = "Discord conectado · login confirmado";
     if (profile.avatar_url || profile.picture) {
       avatar.src = profile.avatar_url || profile.picture;
       avatar.hidden = false;
     }
     loginButton.hidden = true;
     logoutButton.hidden = false;
+    robloxButton.hidden = false;
+
+    const { data: link, error: linkError } = await db.from("roblox_links")
+      .select("roblox_username,roblox_display_name,roblox_avatar_url")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (linkError) {
+      status.textContent = "Discord conectado · não foi possível consultar o vínculo Roblox.";
+      robloxButton.textContent = "Tentar verificar Roblox";
+      robloxButton.disabled = false;
+    } else if (link) {
+      status.textContent = "Discord conectado · Roblox: " + link.roblox_username;
+      robloxButton.textContent = "Roblox conectado";
+      robloxButton.disabled = true;
+      if (link.roblox_avatar_url) {
+        avatar.src = link.roblox_avatar_url;
+        avatar.hidden = false;
+      }
+    } else {
+      status.textContent = "Discord conectado · Roblox ainda não conectado.";
+      robloxButton.textContent = "Conectar conta Roblox";
+      robloxButton.disabled = false;
+    }
   }
+
   loginButton.addEventListener("click", async () => {
     loginButton.disabled = true;
     feedback.textContent = "Abrindo a autenticação segura do Discord…";
@@ -49,6 +95,37 @@
       loginButton.disabled = false;
     }
   });
+
+  robloxButton.addEventListener("click", async () => {
+    if (!currentSession) {
+      feedback.textContent = "Entre com Discord antes de conectar sua conta Roblox.";
+      return;
+    }
+    robloxButton.disabled = true;
+    feedback.textContent = "Preparando a conexão segura com o Roblox…";
+    try {
+      const response = await fetch(config.supabaseUrl + "/functions/v1/roblox-link", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": config.supabaseAnonKey,
+          "Authorization": "Bearer " + currentSession.access_token
+        },
+        body: JSON.stringify({ action: "start" }),
+        cache: "no-store"
+      });
+      const result = await response.json();
+      if (!response.ok || !result.authorization_url) {
+        throw new Error(result.error || "Não foi possível iniciar a conexão.");
+      }
+      window.location.assign(result.authorization_url);
+    } catch (error) {
+      console.error("Falha ao iniciar conexão Roblox:", error);
+      feedback.textContent = error.message || "Não foi possível iniciar a conexão Roblox.";
+      robloxButton.disabled = false;
+    }
+  });
+
   logoutButton.addEventListener("click", async () => {
     logoutButton.disabled = true;
     const { error } = await db.auth.signOut();
@@ -56,6 +133,7 @@
     logoutButton.disabled = false;
     await refreshAccount();
   });
+
   const products = Array.isArray(window.CAPITAL_PRODUCTS) ? window.CAPITAL_PRODUCTS : [];
   function renderProducts() {
     productGrid.replaceChildren();
