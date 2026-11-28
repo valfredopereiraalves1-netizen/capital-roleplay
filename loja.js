@@ -64,7 +64,7 @@
       card.className = "store-card";
       const category = document.createElement("span");
       category.className = "store-category";
-      category.textContent = product.category || "Capital Roleplay";
+      category.textContent = product.category || "Metrópole Roleplay";
       const title = document.createElement("h2");
       title.textContent = product.name || "Produto";
       const description = document.createElement("p");
@@ -88,7 +88,7 @@
           const { data, error } = await db.functions.invoke("open-purchase-ticket", {
             body: {
               productName: product.name,
-              category: product.category || "Capital Roleplay",
+              category: product.category || "Metrópole Roleplay",
               price: product.price || "A confirmar"
             }
           });
