@@ -1,4 +1,4 @@
-// Catálogo inicial da Capital Roleplay.
+// Catálogo inicial da Metrópole Roleplay.
 // Valores ficam como "A confirmar" até a equipe definir os preços oficiais.
 window.CAPITAL_PRODUCTS = [
   {
@@ -10,7 +10,7 @@ window.CAPITAL_PRODUCTS = [
   {
     name: "Itens exclusivos",
     category: "Itens exclusivos",
-    description: "Consulte os itens especiais disponíveis para os membros da Capital Roleplay.",
+    description: "Consulte os itens especiais disponíveis para os membros da Metrópole Roleplay.",
     price: "Valor a confirmar"
   },
   {
