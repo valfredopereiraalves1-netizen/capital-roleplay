@@ -19,7 +19,8 @@ const TOKEN = process.env.DISCORD_TOKEN || process.env.DISCORD_BOT_TOKEN || proc
 const GUILD_ID = process.env.GUILD_ID || "1553568779282419764";
 const TICKET_CATEGORY_ID = process.env.TICKET_CATEGORY_ID;
 const SUPPORT_ROLE_ID = process.env.SUPPORT_ROLE_ID;
-const TICKET_GIF_URL = "https://cdn.discordapp.com/attachments/1571251205391523910/1580242577913942026/93F19115-B605-4611-BC58-9D52217E0809.gif?ex=6b1ac316&is=6b197196&hm=7c74910181db29b322532cdb8ffb80bc8204fe009111196f34034ce49e7151ea";
+const TICKET_GIF_URL = "https://cdn.discordapp.com/attachments/1571251205391523910/1580242577913942026/93F19115-B605-4611-BC58-9D52217E0809.gif";
+const TICKET_CATEGORY_NAME = "🎫・TICKETS";
 
 if (!TOKEN) {
   console.error("ERRO: configure DISCORD_TOKEN nas variáveis de ambiente da Fadehost.");
@@ -83,6 +84,39 @@ function closeRow() {
 function safeChannelPart(value) {
   return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").slice(0, 18) || "membro";
+}
+
+async function getTicketCategory(guild) {
+  if (TICKET_CATEGORY_ID) {
+    const configured = await guild.channels.fetch(TICKET_CATEGORY_ID).catch(() => null);
+    if (configured && configured.type === ChannelType.GuildCategory) return configured;
+    throw new Error("TICKET_CATEGORY_ID não aponta para uma categoria válida.");
+  }
+
+  const channels = await guild.channels.fetch();
+  const existing = channels.find((channel) =>
+    channel && channel.type === ChannelType.GuildCategory &&
+    channel.name === TICKET_CATEGORY_NAME
+  );
+  if (existing) return existing;
+
+  const overwrites = [
+    { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+    { id: client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels] },
+  ];
+  if (SUPPORT_ROLE_ID) {
+    overwrites.push({
+      id: SUPPORT_ROLE_ID,
+      allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory],
+    });
+  }
+
+  return guild.channels.create({
+    name: TICKET_CATEGORY_NAME,
+    type: ChannelType.GuildCategory,
+    permissionOverwrites: overwrites,
+    reason: "Categoria automática dos tickets do Metrópole Roleplay",
+  });
 }
 
 async function findOpenTicket(guild, userId) {
@@ -175,6 +209,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory],
       });
 
+      const ticketCategory = await getTicketCategory(interaction.guild);
       const options = {
         name: "compras-" + safeChannelPart(interaction.user.username),
         type: ChannelType.GuildText,
@@ -182,7 +217,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         permissionOverwrites: overwrites,
         reason: "Atendimento de compras aberto por " + interaction.user.tag,
       };
-      if (TICKET_CATEGORY_ID) options.parent = TICKET_CATEGORY_ID;
+      options.parent = ticketCategory.id;
       const channel = await interaction.guild.channels.create(options);
       const welcome = new EmbedBuilder()
         .setColor(0x1677d2)
@@ -258,6 +293,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         });
       }
 
+      const ticketCategory = await getTicketCategory(interaction.guild);
       const channelOptions = {
         name: "ticket-" + safeChannelPart(interaction.user.username),
         type: ChannelType.GuildText,
@@ -265,7 +301,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         permissionOverwrites: overwrites,
         reason: "Abertura de ticket por " + interaction.user.tag,
       };
-      if (TICKET_CATEGORY_ID) channelOptions.parent = TICKET_CATEGORY_ID;
+      channelOptions.parent = ticketCategory.id;
 
       const channel = await interaction.guild.channels.create(channelOptions);
       const welcome = new EmbedBuilder()
