@@ -30,20 +30,24 @@ if (!TOKEN) {
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
 const ticketTypes = [
-  { id: "compras", label: "Compras", emoji: "🛒" },
   { id: "suporte", label: "Suporte geral", emoji: "🛠️" },
   { id: "denuncia", label: "Denúncia", emoji: "🚨" },
   { id: "equipe", label: "Assuntos da equipe", emoji: "🛡️" },
 ];
+const purchaseType = { id: "compras", label: "Compras", emoji: "🛒" };
 
 const panelCommand = new SlashCommandBuilder()
   .setName("painel-tickets")
-  .setDescription("Publica o painel oficial de abertura de tickets.")
+  .setDescription("Publica o painel geral de atendimento.")
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
+
+const purchasesCommand = new SlashCommandBuilder()
+  .setName("compras")
+  .setDescription("Abre um atendimento privado para assuntos de compras.");
 
 async function registerCommands() {
   const rest = new REST({ version: "10" }).setToken(TOKEN);
-  const body = [panelCommand.toJSON()];
+  const body = [panelCommand.toJSON(), purchasesCommand.toJSON()];
   if (GUILD_ID) {
     await rest.put(Routes.applicationGuildCommands(client.application.id, GUILD_ID), { body });
     console.log("Comando /painel-tickets registrado no servidor", GUILD_ID);
@@ -56,20 +60,13 @@ async function registerCommands() {
 function panelRows() {
   return [
     new ActionRowBuilder().addComponents(
-      ticketTypes.slice(0, 3).map((t) =>
+      ticketTypes.map((t) =>
         new ButtonBuilder()
           .setCustomId("ticket:create:" + t.id)
           .setLabel(t.label)
           .setEmoji(t.emoji)
           .setStyle(ButtonStyle.Primary)
       )
-    ),
-    new ActionRowBuilder().addComponents(
-      new ButtonBuilder()
-        .setCustomId("ticket:create:equipe")
-        .setLabel("Assuntos da equipe")
-        .setEmoji("🛡️")
-        .setStyle(ButtonStyle.Secondary)
     ),
   ];
 }
@@ -124,6 +121,52 @@ client.on(Events.InteractionCreate, async (interaction) => {
         embeds: [embed],
         components: panelRows(),
       });
+      return;
+    }
+
+    if (interaction.isChatInputCommand() && interaction.commandName === "compras") {
+      const type = purchaseType;
+      const existing = await findOpenTicket(interaction.guild, interaction.user.id);
+      if (existing) {
+        await interaction.reply({
+          content: "⛔ Você já possui um ticket aberto: <#" + existing.id + ">. Feche esse atendimento antes de abrir outro.",
+          ephemeral: true,
+        });
+        return;
+      }
+
+      const overwrites = [
+        { id: interaction.guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+        { id: interaction.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.EmbedLinks] },
+        { id: client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.AttachFiles] },
+      ];
+      if (SUPPORT_ROLE_ID) overwrites.push({
+        id: SUPPORT_ROLE_ID,
+        allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory],
+      });
+
+      const options = {
+        name: "compras-" + safeChannelPart(interaction.user.username),
+        type: ChannelType.GuildText,
+        topic: "ticket-owner:" + interaction.user.id + ";ticket-type:compras",
+        permissionOverwrites: overwrites,
+        reason: "Atendimento de compras aberto por " + interaction.user.tag,
+      };
+      if (TICKET_CATEGORY_ID) options.parent = TICKET_CATEGORY_ID;
+      const channel = await interaction.guild.channels.create(options);
+      const welcome = new EmbedBuilder()
+        .setColor(0x1677d2)
+        .setTitle("Atendimento de compras aberto")
+        .setDescription("Olá, " + interaction.user.toString() + "! Explique sua dúvida ou solicitação de compra. Nossa equipe responderá assim que possível.")
+        .setImage(TICKET_IMAGE_URL)
+        .setFooter({ text: "Metrópole Roleplay • Para encerrar, use o botão abaixo" });
+      await channel.send({
+        content: SUPPORT_ROLE_ID ? "<@&" + SUPPORT_ROLE_ID + "> " + interaction.user.toString() : interaction.user.toString(),
+        embeds: [welcome],
+        components: [closeRow()],
+        allowedMentions: { users: [interaction.user.id], roles: SUPPORT_ROLE_ID ? [SUPPORT_ROLE_ID] : [] },
+      });
+      await interaction.reply({ content: "Seu atendimento de compras foi criado: " + channel.toString(), ephemeral: true });
       return;
     }
 
