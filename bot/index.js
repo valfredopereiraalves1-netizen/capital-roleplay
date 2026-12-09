@@ -20,13 +20,14 @@ const GUILD_ID = process.env.GUILD_ID || "1553568779282419764";
 const SUPPORT_ROLE_ID = process.env.SUPPORT_ROLE_ID;
 const TICKET_GIF_URL = "https://cdn.discordapp.com/attachments/1571251205391523910/1580242577913942026/93F19115-B605-4611-BC58-9D52217E0809.gif?ex=6b1ac316&is=6b197196&hm=7c74910181db29b322532cdb8ffb80bc8204fe009111196f34034ce49e7151ea";
 const TICKET_CATEGORY_NAME = "🎫・TICKETS";
+const WELCOME_CHANNEL_ID = process.env.WELCOME_CHANNEL_ID || "1571254628853743778";
 
 if (!TOKEN) {
   console.error("ERRO: configure DISCORD_TOKEN nas variáveis de ambiente da Fadehost.");
   process.exit(1);
 }
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
 
 const ticketTypes = [
   { id: "suporte", label: "Suporte geral", emoji: "🛠️" },
@@ -129,6 +130,42 @@ client.once(Events.ClientReady, async (readyClient) => {
     await registerCommands();
   } catch (error) {
     console.error("Falha ao registrar comandos:", error);
+  }
+});
+
+client.on(Events.GuildMemberAdd, async (member) => {
+  try {
+    const channel = await member.client.channels.fetch(WELCOME_CHANNEL_ID);
+    if (!channel || !channel.isTextBased()) {
+      console.error("[WELCOME] Canal de boas-vindas não encontrado ou não é um canal de texto:", WELCOME_CHANNEL_ID);
+      return;
+    }
+
+    const welcome = new EmbedBuilder()
+      .setColor(0x1677d2)
+      .setTitle("BEM-VINDO(A) À METRÓPOLE")
+      .setDescription(
+        "Seja muito bem-vindo(a), " + member.toString() + "!\n\n" +
+        "Esperamos que você tenha uma ótima experiência no Metrópole Roleplay. " +
+        "Confira as orientações do servidor e aproveite!"
+      )
+      .setThumbnail(member.user.displayAvatarURL({ size: 256 }))
+      .setImage(TICKET_GIF_URL)
+      .setFooter({ text: "Metrópole Roleplay • Boas-vindas" });
+
+    await channel.send({
+      content: member.toString(),
+      embeds: [welcome],
+      allowedMentions: { users: [member.id] },
+    });
+    console.log("[WELCOME] Mensagem enviada para:", member.user.tag);
+  } catch (error) {
+    console.error("[WELCOME] Falha ao enviar boas-vindas:", {
+      user: member.user?.tag,
+      message: error?.message,
+      code: error?.code,
+      stack: error?.stack,
+    });
   }
 });
 
