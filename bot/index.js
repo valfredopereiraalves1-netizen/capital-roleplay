@@ -90,11 +90,16 @@ function safeChannelPart(value) {
 }
 
 async function findOpenTicket(guild, userId) {
-  await guild.channels.fetch();
-  return guild.channels.cache.find((channel) =>
+  const channels = await guild.channels.fetch();
+  const ownerMarker = "ticket-owner:" + userId;
+  return channels.find((channel) =>
+    channel &&
+    typeof channel.id === "string" &&
+    /^\d{17,20}$/.test(channel.id) &&
     channel.type === ChannelType.GuildText &&
-    channel.topic?.includes("ticket-owner:" + userId)
-  );
+    channel.name?.startsWith("ticket-") &&
+    channel.topic?.split(";").includes(ownerMarker)
+  ) || null;
 }
 
 client.once(Events.ClientReady, async (readyClient) => {
@@ -135,7 +140,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const existing = await findOpenTicket(interaction.guild, interaction.user.id);
       if (existing) {
         await interaction.reply({
-          content: "Você já possui um ticket aberto: " + existing.toString(),
+          content: existing.id
+            ? "⛔ Você já possui um ticket aberto: <#" + existing.id + ">. Feche esse atendimento antes de abrir outro."
+            : "⛔ Você já possui um ticket aberto. Feche esse atendimento antes de abrir outro.",
           ephemeral: true,
         });
         return;
