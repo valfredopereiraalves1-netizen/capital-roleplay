@@ -94,9 +94,16 @@ async function findOpenTicket(guild, userId) {
     typeof channel.id === "string" &&
     /^\d{17,20}$/.test(channel.id) &&
     channel.type === ChannelType.GuildText &&
-    channel.name?.startsWith("ticket-") &&
     channel.topic?.split(";").includes(ownerMarker)
   ) || null;
+}
+
+function existingTicketMessage(guild, channel) {
+  const channelLink = "https://discord.com/channels/" + guild.id + "/" + channel.id;
+  return "⛔ Você já possui um ticket aberto!\n\n" +
+    "Seu atendimento atual é: <#" + channel.id + "> (**#" + channel.name + "**).\n" +
+    "Acesse: " + channelLink + "\n\n" +
+    "Feche esse atendimento antes de abrir outro.";
 }
 
 client.once(Events.ClientReady, async (readyClient) => {
@@ -129,7 +136,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const existing = await findOpenTicket(interaction.guild, interaction.user.id);
       if (existing) {
         await interaction.reply({
-          content: "⛔ Você já possui um ticket aberto: <#" + existing.id + ">. Feche esse atendimento antes de abrir outro.",
+          content: existingTicketMessage(interaction.guild, existing),
           ephemeral: true,
         });
         return;
@@ -183,9 +190,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const existing = await findOpenTicket(interaction.guild, interaction.user.id);
       if (existing) {
         await interaction.reply({
-          content: existing.id
-            ? "⛔ Você já possui um ticket aberto: <#" + existing.id + ">. Feche esse atendimento antes de abrir outro."
-            : "⛔ Você já possui um ticket aberto. Feche esse atendimento antes de abrir outro.",
+          content: existingTicketMessage(interaction.guild, existing),
           ephemeral: true,
         });
         return;
