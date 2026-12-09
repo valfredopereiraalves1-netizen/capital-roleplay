@@ -44,16 +44,16 @@ function developmentPanel(statuses = developmentTasks.map(() => "pending")) {
   statuses.forEach((status) => { counts[status] = (counts[status] || 0) + 1; });
   const statusLabel = (id) => taskStatuses.find((status) => status.id === id)?.label || "Pendente";
   const description = developmentTasks.map((task, index) =>
-    "**" + (index + 1) + ". " + task + "**\\n" +
+    "**" + (index + 1) + ". " + task + "**\n" +
     "Status: **" + statusLabel(statuses[index]) + "**"
-  ).join("\\n\\n");
+  ).join("\n\n");
   const embed = new EmbedBuilder()
     .setColor(0x1677d2)
     .setTitle("METRÓPOLE RP | Desenvolvimento")
     .setDescription(description)
     .addFields({
       name: "Progresso",
-      value: "**" + counts.done + "/" + developmentTasks.length + " concluídas**\\n" +
+      value: "**" + counts.done + "/" + developmentTasks.length + " concluídas**\n" +
         "Em andamento: " + counts.doing + " • Pendentes: " + counts.pending + " • Bloqueadas: " + counts.blocked,
     })
     .setFooter({ text: "Clique no botão de uma tarefa para alterar o status. Somente o desenvolvedor autorizado pode editar." });
@@ -107,13 +107,13 @@ const developmentCommand = new SlashCommandBuilder()
 
 async function registerCommands() {
   const rest = new REST({ version: "10" }).setToken(TOKEN);
-  const body = [panelCommand.toJSON(), purchasesCommand.toJSON()];
+  const body = [panelCommand.toJSON(), purchasesCommand.toJSON(), developmentCommand.toJSON()];
   if (GUILD_ID) {
     await rest.put(Routes.applicationGuildCommands(client.application.id, GUILD_ID), { body });
-    console.log("Comandos /painel-tickets e /compras registrados no servidor", GUILD_ID);
+    console.log("Comandos /painel-tickets, /compras e /painel-desenvolvimento registrados no servidor", GUILD_ID);
   } else {
     await rest.put(Routes.applicationCommands(client.application.id), { body });
-    console.log("Comandos globais /painel-tickets e /compras registrados.");
+    console.log("Comandos globais /painel-tickets, /compras e /painel-desenvolvimento registrados.");
   }
 }
 
