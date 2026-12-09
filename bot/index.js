@@ -17,7 +17,6 @@ const {
 
 const TOKEN = process.env.DISCORD_TOKEN || process.env.DISCORD_BOT_TOKEN || process.env.BOT_TOKEN;
 const GUILD_ID = process.env.GUILD_ID || "1553568779282419764";
-const TICKET_CATEGORY_ID = process.env.TICKET_CATEGORY_ID;
 const SUPPORT_ROLE_ID = process.env.SUPPORT_ROLE_ID;
 const TICKET_GIF_URL = "https://cdn.discordapp.com/attachments/1571251205391523910/1580242577913942026/93F19115-B605-4611-BC58-9D52217E0809.gif";
 const TICKET_CATEGORY_NAME = "🎫・TICKETS";
@@ -87,12 +86,6 @@ function safeChannelPart(value) {
 }
 
 async function getTicketCategory(guild) {
-  if (TICKET_CATEGORY_ID) {
-    const configured = await guild.channels.fetch(TICKET_CATEGORY_ID).catch(() => null);
-    if (configured && configured.type === ChannelType.GuildCategory) return configured;
-    throw new Error("TICKET_CATEGORY_ID não aponta para uma categoria válida.");
-  }
-
   const channels = await guild.channels.fetch();
   const existing = channels.find((channel) =>
     channel && channel.type === ChannelType.GuildCategory &&
