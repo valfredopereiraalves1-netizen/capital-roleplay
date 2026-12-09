@@ -19,8 +19,7 @@ const TOKEN = process.env.DISCORD_TOKEN || process.env.DISCORD_BOT_TOKEN || proc
 const GUILD_ID = process.env.GUILD_ID || "1553568779282419764";
 const TICKET_CATEGORY_ID = process.env.TICKET_CATEGORY_ID;
 const SUPPORT_ROLE_ID = process.env.SUPPORT_ROLE_ID;
-const TICKET_IMAGE_URL = process.env.TICKET_IMAGE_URL ||
-  "https://cdn.discordapp.com/attachments/1580029003304140873/1580051273384853505/IMG_1598.jpg?ex=6b1a10eb&is=6b18bf6b&hm=fb95bc8205291fb839beb8e9be332bf691ea356716a270b3984f6cfb8f7e1b61";
+const TICKET_GIF_URL = "https://cdn.discordapp.com/attachments/1571251205391523910/1580242577913942026/93F19115-B605-4611-BC58-9D52217E0809.gif?ex=6b1ac316&is=6b197196&hm=7c74910181db29b322532cdb8ffb80bc8204fe009111196f34034ce49e7151ea";
 
 if (!TOKEN) {
   console.error("ERRO: configure DISCORD_TOKEN nas variáveis de ambiente da Fadehost.");
@@ -189,13 +188,15 @@ client.on(Events.InteractionCreate, async (interaction) => {
         .setColor(0x1677d2)
         .setTitle("Atendimento de compras aberto")
         .setDescription("Olá, " + interaction.user.toString() + "! Explique sua dúvida ou solicitação de compra. Nossa equipe responderá assim que possível.")
-        .setImage(TICKET_IMAGE_URL)
         .setFooter({ text: "Metrópole Roleplay • Para encerrar, use o botão abaixo" });
       await channel.send({
         content: SUPPORT_ROLE_ID ? "<@&" + SUPPORT_ROLE_ID + "> " + interaction.user.toString() : interaction.user.toString(),
         embeds: [welcome],
         components: [closeRow()],
         allowedMentions: { users: [interaction.user.id], roles: SUPPORT_ROLE_ID ? [SUPPORT_ROLE_ID] : [] },
+      });
+      await channel.send({
+        embeds: [new EmbedBuilder().setImage(TICKET_GIF_URL)],
       });
       await interaction.editReply({ content: "Seu atendimento de compras foi criado: " + channel.toString() });
       return;
@@ -274,7 +275,6 @@ client.on(Events.InteractionCreate, async (interaction) => {
           "Olá, " + interaction.user.toString() + "! Seu ticket de **" + type.label +
           "** foi criado.\n\nExplique sua solicitação com detalhes e aguarde a equipe."
         )
-        .setImage(TICKET_IMAGE_URL)
         .setFooter({ text: "Metrópole Roleplay • Para encerrar, use o botão abaixo" });
 
       await channel.send({
@@ -285,6 +285,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
           users: [interaction.user.id],
           roles: SUPPORT_ROLE_ID ? [SUPPORT_ROLE_ID] : [],
         },
+      });
+      await channel.send({
+        embeds: [new EmbedBuilder().setImage(TICKET_GIF_URL)],
       });
 
       await interaction.editReply({
