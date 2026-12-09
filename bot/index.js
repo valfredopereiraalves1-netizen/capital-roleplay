@@ -18,7 +18,7 @@ const {
 const TOKEN = process.env.DISCORD_TOKEN || process.env.DISCORD_BOT_TOKEN || process.env.BOT_TOKEN;
 const GUILD_ID = process.env.GUILD_ID || "1553568779282419764";
 const SUPPORT_ROLE_ID = process.env.SUPPORT_ROLE_ID;
-const TICKET_GIF_URL = "https://cdn.discordapp.com/attachments/1571251205391523910/1580242577913942026/93F19115-B605-4611-BC58-9D52217E0809.gif";
+const TICKET_GIF_URL = "https://cdn.discordapp.com/attachments/1571251205391523910/1580242577913942026/93F19115-B605-4611-BC58-9D52217E0809.gif?ex=6b1ac316&is=6b197196&hm=7c74910181db29b322532cdb8ffb80bc8204fe009111196f34034ce49e7151ea";
 const TICKET_CATEGORY_NAME = "🎫・TICKETS";
 
 if (!TOKEN) {
@@ -91,25 +91,16 @@ async function getTicketCategory(guild) {
     channel && channel.type === ChannelType.GuildCategory &&
     channel.name === TICKET_CATEGORY_NAME
   );
-  if (existing) return existing;
+  if (existing) { console.log("[TICKETS] Categoria encontrada:", existing.id); return existing; }
 
-  const overwrites = [
-    { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
-    { id: client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels] },
-  ];
-  if (SUPPORT_ROLE_ID) {
-    overwrites.push({
-      id: SUPPORT_ROLE_ID,
-      allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory],
-    });
-  }
-
-  return guild.channels.create({
+  console.log("[TICKETS] Criando categoria dedicada:", TICKET_CATEGORY_NAME);
+  const category = await guild.channels.create({
     name: TICKET_CATEGORY_NAME,
     type: ChannelType.GuildCategory,
-    permissionOverwrites: overwrites,
     reason: "Categoria automática dos tickets do Metrópole Roleplay",
   });
+  console.log("[TICKETS] Categoria criada:", category.id);
+  return category;
 }
 
 async function findOpenTicket(guild, userId) {
@@ -223,9 +214,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
         components: [closeRow()],
         allowedMentions: { users: [interaction.user.id], roles: SUPPORT_ROLE_ID ? [SUPPORT_ROLE_ID] : [] },
       });
-      await channel.send({
-        embeds: [new EmbedBuilder().setImage(TICKET_GIF_URL)],
-      });
+      await channel.send({ embeds: [new EmbedBuilder().setImage(TICKET_GIF_URL)] });
+      console.log("[TICKETS] GIF enviado no canal:", channel.id);
       await interaction.editReply({ content: "Seu atendimento de compras foi criado: " + channel.toString() });
       return;
     }
