@@ -132,12 +132,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
 
     if (interaction.isChatInputCommand() && interaction.commandName === "compras") {
+      await interaction.deferReply({ ephemeral: true });
       const type = purchaseType;
       const existing = await findOpenTicket(interaction.guild, interaction.user.id);
       if (existing) {
-        await interaction.reply({
+        await interaction.editReply({
           content: existingTicketMessage(interaction.guild, existing),
-          ephemeral: true,
         });
         return;
       }
@@ -173,25 +173,25 @@ client.on(Events.InteractionCreate, async (interaction) => {
         components: [closeRow()],
         allowedMentions: { users: [interaction.user.id], roles: SUPPORT_ROLE_ID ? [SUPPORT_ROLE_ID] : [] },
       });
-      await interaction.reply({ content: "Seu atendimento de compras foi criado: " + channel.toString(), ephemeral: true });
+      await interaction.editReply({ content: "Seu atendimento de compras foi criado: " + channel.toString() });
       return;
     }
 
     if (!interaction.isButton()) return;
 
     if (interaction.customId.startsWith("ticket:create:")) {
+      await interaction.deferReply({ ephemeral: true });
       const typeId = interaction.customId.split(":")[2];
       const type = ticketTypes.find((item) => item.id === typeId);
       if (!type) {
-        await interaction.reply({ content: "Este tipo de ticket não é válido.", ephemeral: true });
+        await interaction.editReply({ content: "Este tipo de ticket não é válido." });
         return;
       }
 
       const existing = await findOpenTicket(interaction.guild, interaction.user.id);
       if (existing) {
-        await interaction.reply({
+        await interaction.editReply({
           content: existingTicketMessage(interaction.guild, existing),
-          ephemeral: true,
         });
         return;
       }
@@ -262,9 +262,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
         },
       });
 
-      await interaction.reply({
+      await interaction.editReply({
         content: "Seu ticket foi criado: " + channel.toString(),
-        ephemeral: true,
       });
       return;
     }
