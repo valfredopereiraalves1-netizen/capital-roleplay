@@ -16,7 +16,7 @@ const {
 } = require("discord.js");
 
 const TOKEN = process.env.DISCORD_TOKEN || process.env.DISCORD_BOT_TOKEN || process.env.BOT_TOKEN;
-const GUILD_ID = process.env.GUILD_ID;
+const GUILD_ID = process.env.GUILD_ID || "1553568779282419764";
 const TICKET_CATEGORY_ID = process.env.TICKET_CATEGORY_ID;
 const SUPPORT_ROLE_ID = process.env.SUPPORT_ROLE_ID;
 const TICKET_IMAGE_URL = process.env.TICKET_IMAGE_URL ||
