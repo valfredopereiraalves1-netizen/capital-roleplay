@@ -245,6 +245,21 @@ client.on(Events.InteractionCreate, async (interaction) => {
   });
 
   try {
+    if (interaction.isChatInputCommand() && interaction.commandName === "painel-desenvolvimento") {
+      if (interaction.user.id !== DEVELOPER_USER_ID) {
+        await interaction.reply({ content: "Você não tem autorização para abrir o painel de desenvolvimento.", ephemeral: true });
+        return;
+      }
+      await interaction.deferReply({ ephemeral: true });
+      if (!interaction.channel || !interaction.channel.isTextBased()) {
+        await interaction.editReply({ content: "Use este comando em um canal de texto." });
+        return;
+      }
+      await interaction.channel.send(developmentPanel());
+      await interaction.editReply({ content: "Painel de desenvolvimento publicado. Use os botões abaixo das tarefas para atualizar os status." });
+      return;
+    }
+
     if (interaction.isChatInputCommand() && interaction.commandName === "painel-tickets") {
       await interaction.deferReply({ ephemeral: true });
       console.log("[INTERACTION] confirmada", interactionLabel);
@@ -332,7 +347,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const statuses = developmentTasks.map(() => "pending");
       for (const row of interaction.message.components) {
         for (const component of row.components) {
-          const match = component.customId?.match(/^devtask:(\\d+):(pending|doing|done|blocked)$/);
+          const match = component.customId?.match(/^devtask:(\d+):(pending|doing|done|blocked)$/);
           if (match) statuses[Number(match[1])] = match[2];
         }
       }
