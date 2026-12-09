@@ -22,6 +22,7 @@ const TICKET_GIF_URL = "https://cdn.discordapp.com/attachments/15712512053915239
 const TICKET_CATEGORY_NAME = "🎫・TICKETS";
 const WELCOME_CHANNEL_ID = process.env.WELCOME_CHANNEL_ID || "1571254628853743778";
 const DEVELOPER_USER_ID = "1580250644441464873";
+const DEVELOPMENT_CHANNEL_ID = "1580059306773057546";
 const developmentTasks = [
   "Terminar de melhorar o minimapa",
   "Melhorar o visual do painel admin",
@@ -251,12 +252,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
         return;
       }
       await interaction.deferReply({ ephemeral: true });
-      if (!interaction.channel || !interaction.channel.isTextBased()) {
-        await interaction.editReply({ content: "Use este comando em um canal de texto." });
+      const developmentChannel = await client.channels.fetch(DEVELOPMENT_CHANNEL_ID);
+      if (!developmentChannel || !developmentChannel.isTextBased() || !developmentChannel.isSendable()) {
+        await interaction.editReply({ content: "Não consegui acessar o canal configurado para o painel de desenvolvimento. Confira o ID e as permissões do bot." });
         return;
       }
-      await interaction.channel.send(developmentPanel());
-      await interaction.editReply({ content: "Painel de desenvolvimento publicado. Use os botões abaixo das tarefas para atualizar os status." });
+      await developmentChannel.send(developmentPanel());
+      await interaction.editReply({ content: "Painel de desenvolvimento publicado no canal <#" + DEVELOPMENT_CHANNEL_ID + ">." });
       return;
     }
 
