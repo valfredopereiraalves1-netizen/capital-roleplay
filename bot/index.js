@@ -116,23 +116,47 @@ client.once(Events.ClientReady, async (readyClient) => {
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
+  const startedAt = Date.now();
+  const interactionLabel = interaction.isChatInputCommand()
+    ? "/" + interaction.commandName
+    : interaction.isButton()
+      ? "button:" + interaction.customId
+      : "type:" + interaction.type;
+
+  console.log("[INTERACTION] recebida", {
+    label: interactionLabel,
+    user: interaction.user?.tag,
+    guild: interaction.guildId,
+    interactionId: interaction.id,
+  });
+
   try {
     if (interaction.isChatInputCommand() && interaction.commandName === "painel-tickets") {
+      await interaction.deferReply({ ephemeral: true });
+      console.log("[INTERACTION] confirmada", interactionLabel);
       const embed = new EmbedBuilder()
         .setColor(0x1677d2)
         .setTitle("Central de atendimento | METRÓPOLE")
         .setDescription("Selecione abaixo o assunto do atendimento. Nossa equipe responderá assim que possível.")
         .setFooter({ text: "Metrópole Roleplay • Atendimento oficial" });
 
-      await interaction.reply({
+      if (!interaction.channel || !interaction.channel.isTextBased()) {
+        await interaction.editReply({ content: "Não consegui identificar um canal de texto para publicar o painel." });
+        return;
+      }
+
+      await interaction.channel.send({
         embeds: [embed],
         components: panelRows(),
       });
+      await interaction.editReply({ content: "Painel de atendimento publicado neste canal." });
+      console.log("[INTERACTION] concluída", interactionLabel, Date.now() - startedAt + "ms");
       return;
     }
 
     if (interaction.isChatInputCommand() && interaction.commandName === "compras") {
       await interaction.deferReply({ ephemeral: true });
+      console.log("[INTERACTION] confirmada", interactionLabel);
       const type = purchaseType;
       const existing = await findOpenTicket(interaction.guild, interaction.user.id);
       if (existing) {
@@ -181,6 +205,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
     if (interaction.customId.startsWith("ticket:create:")) {
       await interaction.deferReply({ ephemeral: true });
+      console.log("[INTERACTION] confirmada", interactionLabel);
       const typeId = interaction.customId.split(":")[2];
       const type = ticketTypes.find((item) => item.id === typeId);
       if (!type) {
@@ -269,33 +294,73 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
 
     if (interaction.customId === "ticket:close") {
+      await interaction.deferReply({ ephemeral: true });
+      console.log("[INTERACTION] confirmada", interactionLabel);
       const ownerId = interaction.channel.topic?.match(/ticket-owner:(\d+)/)?.[1];
       const isOwner = ownerId === interaction.user.id;
       const isSupport = SUPPORT_ROLE_ID && interaction.member.roles?.cache?.has(SUPPORT_ROLE_ID);
       const isManager = interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
 
       if (!isOwner && !isSupport && !isManager) {
-        await interaction.reply({
+        await interaction.editReply({
           content: "Somente quem abriu o ticket ou a equipe responsável pode fechá-lo.",
-          ephemeral: true,
         });
         return;
       }
 
-      await interaction.reply({ content: "Ticket encerrado. Este canal será removido em alguns segundos." });
+      await interaction.editReply({ content: "Ticket encerrado. Este canal será removido em alguns segundos." });
+      console.log("[INTERACTION] concluída", interactionLabel, Date.now() - startedAt + "ms");
       setTimeout(() => {
         interaction.channel.delete("Ticket encerrado por " + interaction.user.tag).catch(console.error);
       }, 5000);
     }
   } catch (error) {
-    console.error("Erro ao processar interação:", error);
-    const message = "Não foi possível concluir essa ação. Verifique as permissões do bot e as configurações.";
+    console.error("[INTERACTION ERROR]", {
+      label: interactionLabel,
+      interactionId: interaction.id,
+      elapsedMs: Date.now() - startedAt,
+      message: error?.message,
+      code: error?.code,
+      stack: error?.stack,
+    });
+    const message = "Não foi possível concluir essa ação. A equipe já pode verificar o erro nos logs.";
     if (interaction.deferred || interaction.replied) {
-      await interaction.followUp({ content: message, ephemeral: true }).catch(() => {});
-    } else {
-      await interaction.reply({ content: message, ephemeral: true }).catch(() => {});
+      await interaction.followUp({ content: message, ephemeral: true }).catch((replyError) => {
+        console.error("[INTERACTION REPLY ERROR]", replyError?.message || replyError);
+      });
+    } else if (interaction.isRepliable()) {
+      await interaction.reply({ content: message, ephemeral: true }).catch((replyError) => {
+        console.error("[INTERACTION REPLY ERROR]", replyError?.message || replyError);
+      });
     }
   }
 });
 
-client.login(TOKEN);
+client.on(Events.Error, (error) => {
+  console.error("[DISCORD CLIENT ERROR]", error?.stack || error);
+});
+
+client.on(Events.ShardError, (error, shardId) => {
+  console.error("[DISCORD SHARD ERROR]", { shardId, error: error?.stack || error });
+});
+
+client.on(Events.ShardDisconnect, (closeEvent, shardId) => {
+  console.error("[DISCORD SHARD DISCONNECT]", { shardId, code: closeEvent?.code, reason: closeEvent?.reason });
+});
+
+client.on(Events.ShardReconnecting, (shardId) => {
+  console.warn("[DISCORD SHARD RECONNECTING]", shardId);
+});
+
+client.on(Events.ShardResume, (replayedEvents, shardId) => {
+  console.log("[DISCORD SHARD RESUMED]", { shardId, replayedEvents });
+});
+
+process.on("unhandledRejection", (reason) => {
+  console.error("[UNHANDLED REJECTION]", reason?.stack || reason);
+});
+
+client.login(TOKEN).catch((error) => {
+  console.error("[DISCORD LOGIN ERROR]", error?.stack || error);
+  process.exit(1);
+});
