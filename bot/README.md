@@ -25,8 +25,9 @@ Opcionais:
 1. Convide o bot para o servidor com permissões de gerenciar canais, ver canais, enviar mensagens e incorporar links.
 2. Dê ao bot acesso à categoria configurada.
 3. Configure as variáveis opcionais na Fadehost.
-4. No Discord, um administrador com **Gerenciar servidor** executa `/painel-tickets`.
-5. Os membros escolhem o tipo de atendimento. Cada pessoa pode manter apenas um ticket aberto; ao fechar, poderá abrir outro.
+4. No Discord, um administrador com **Gerenciar servidor** executa `/painel-tickets` para publicar o painel geral (Suporte geral, Denúncia e Assuntos da equipe).
+5. Para atendimento de compras, o membro usa o comando separado `/compras`, que abre diretamente um ticket privado.
+6. Cada pessoa pode manter apenas um ticket aberto por vez; ao fechar, poderá abrir outro.
 
 O bot verifica canais existentes pelo tópico, então a trava de ticket continua funcionando após reinicializações.
 
