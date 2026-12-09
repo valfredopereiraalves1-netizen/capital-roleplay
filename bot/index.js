@@ -1,0 +1,247 @@
+require("dotenv").config();
+
+const {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  ChannelType,
+  Client,
+  EmbedBuilder,
+  Events,
+  GatewayIntentBits,
+  PermissionFlagsBits,
+  REST,
+  Routes,
+  SlashCommandBuilder,
+} = require("discord.js");
+
+const TOKEN = process.env.DISCORD_TOKEN || process.env.DISCORD_BOT_TOKEN || process.env.BOT_TOKEN;
+const GUILD_ID = process.env.GUILD_ID;
+const TICKET_CATEGORY_ID = process.env.TICKET_CATEGORY_ID;
+const SUPPORT_ROLE_ID = process.env.SUPPORT_ROLE_ID;
+const TICKET_IMAGE_URL = process.env.TICKET_IMAGE_URL ||
+  "https://cdn.discordapp.com/attachments/1580029003304140873/1580051273384853505/IMG_1598.jpg?ex=6b1a10eb&is=6b18bf6b&hm=fb95bc8205291fb839beb8e9be332bf691ea356716a270b3984f6cfb8f7e1b61";
+
+if (!TOKEN) {
+  console.error("ERRO: configure DISCORD_TOKEN nas variáveis de ambiente da Fadehost.");
+  process.exit(1);
+}
+
+const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+
+const ticketTypes = [
+  { id: "compras", label: "Compras", emoji: "🛒" },
+  { id: "suporte", label: "Suporte geral", emoji: "🛠️" },
+  { id: "denuncia", label: "Denúncia", emoji: "🚨" },
+  { id: "equipe", label: "Assuntos da equipe", emoji: "🛡️" },
+];
+
+const panelCommand = new SlashCommandBuilder()
+  .setName("painel-tickets")
+  .setDescription("Publica o painel oficial de abertura de tickets.")
+  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
+
+async function registerCommands() {
+  const rest = new REST({ version: "10" }).setToken(TOKEN);
+  const body = [panelCommand.toJSON()];
+  if (GUILD_ID) {
+    await rest.put(Routes.applicationGuildCommands(client.application.id, GUILD_ID), { body });
+    console.log("Comando /painel-tickets registrado no servidor", GUILD_ID);
+  } else {
+    await rest.put(Routes.applicationCommands(client.application.id), { body });
+    console.log("Comando global /painel-tickets registrado.");
+  }
+}
+
+function panelRows() {
+  return [
+    new ActionRowBuilder().addComponents(
+      ticketTypes.slice(0, 3).map((t) =>
+        new ButtonBuilder()
+          .setCustomId("ticket:create:" + t.id)
+          .setLabel(t.label)
+          .setEmoji(t.emoji)
+          .setStyle(ButtonStyle.Primary)
+      )
+    ),
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId("ticket:create:equipe")
+        .setLabel("Assuntos da equipe")
+        .setEmoji("🛡️")
+        .setStyle(ButtonStyle.Secondary)
+    ),
+  ];
+}
+
+function closeRow() {
+  return new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId("ticket:close")
+      .setLabel("Fechar ticket")
+      .setEmoji("🔒")
+      .setStyle(ButtonStyle.Danger)
+  );
+}
+
+function safeChannelPart(value) {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").slice(0, 18) || "membro";
+}
+
+async function findOpenTicket(guild, userId) {
+  await guild.channels.fetch();
+  return guild.channels.cache.find((channel) =>
+    channel.type === ChannelType.GuildText &&
+    channel.topic?.includes("ticket-owner:" + userId)
+  );
+}
+
+client.once(Events.ClientReady, async (readyClient) => {
+  console.log("BOT METRÓPOLE online como " + readyClient.user.tag);
+  try {
+    await registerCommands();
+  } catch (error) {
+    console.error("Falha ao registrar comandos:", error);
+  }
+});
+
+client.on(Events.InteractionCreate, async (interaction) => {
+  try {
+    if (interaction.isChatInputCommand() && interaction.commandName === "painel-tickets") {
+      const embed = new EmbedBuilder()
+        .setColor(0x1677d2)
+        .setTitle("Central de atendimento | METRÓPOLE")
+        .setDescription("Selecione abaixo o assunto do atendimento. Nossa equipe responderá assim que possível.")
+        .setFooter({ text: "Metrópole Roleplay • Atendimento oficial" });
+
+      await interaction.reply({
+        embeds: [embed],
+        components: panelRows(),
+      });
+      return;
+    }
+
+    if (!interaction.isButton()) return;
+
+    if (interaction.customId.startsWith("ticket:create:")) {
+      const typeId = interaction.customId.split(":")[2];
+      const type = ticketTypes.find((item) => item.id === typeId);
+      if (!type) {
+        await interaction.reply({ content: "Este tipo de ticket não é válido.", ephemeral: true });
+        return;
+      }
+
+      const existing = await findOpenTicket(interaction.guild, interaction.user.id);
+      if (existing) {
+        await interaction.reply({
+          content: "Você já possui um ticket aberto: " + existing.toString(),
+          ephemeral: true,
+        });
+        return;
+      }
+
+      const overwrites = [
+        { id: interaction.guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+        {
+          id: interaction.user.id,
+          allow: [
+            PermissionFlagsBits.ViewChannel,
+            PermissionFlagsBits.SendMessages,
+            PermissionFlagsBits.ReadMessageHistory,
+            PermissionFlagsBits.AttachFiles,
+            PermissionFlagsBits.EmbedLinks,
+          ],
+        },
+        {
+          id: client.user.id,
+          allow: [
+            PermissionFlagsBits.ViewChannel,
+            PermissionFlagsBits.SendMessages,
+            PermissionFlagsBits.ReadMessageHistory,
+            PermissionFlagsBits.ManageChannels,
+            PermissionFlagsBits.EmbedLinks,
+            PermissionFlagsBits.AttachFiles,
+          ],
+        },
+      ];
+
+      if (SUPPORT_ROLE_ID) {
+        overwrites.push({
+          id: SUPPORT_ROLE_ID,
+          allow: [
+            PermissionFlagsBits.ViewChannel,
+            PermissionFlagsBits.SendMessages,
+            PermissionFlagsBits.ReadMessageHistory,
+          ],
+        });
+      }
+
+      const channelOptions = {
+        name: "ticket-" + safeChannelPart(interaction.user.username),
+        type: ChannelType.GuildText,
+        topic: "ticket-owner:" + interaction.user.id + ";ticket-type:" + type.id,
+        permissionOverwrites: overwrites,
+        reason: "Abertura de ticket por " + interaction.user.tag,
+      };
+      if (TICKET_CATEGORY_ID) channelOptions.parent = TICKET_CATEGORY_ID;
+
+      const channel = await interaction.guild.channels.create(channelOptions);
+      const welcome = new EmbedBuilder()
+        .setColor(0x1677d2)
+        .setTitle("Atendimento aberto")
+        .setDescription(
+          "Olá, " + interaction.user.toString() + "! Seu ticket de **" + type.label +
+          "** foi criado.\n\nExplique sua solicitação com detalhes e aguarde a equipe."
+        )
+        .setImage(TICKET_IMAGE_URL)
+        .setFooter({ text: "Metrópole Roleplay • Para encerrar, use o botão abaixo" });
+
+      await channel.send({
+        content: SUPPORT_ROLE_ID ? "<@&" + SUPPORT_ROLE_ID + "> " + interaction.user.toString() : interaction.user.toString(),
+        embeds: [welcome],
+        components: [closeRow()],
+        allowedMentions: {
+          users: [interaction.user.id],
+          roles: SUPPORT_ROLE_ID ? [SUPPORT_ROLE_ID] : [],
+        },
+      });
+
+      await interaction.reply({
+        content: "Seu ticket foi criado: " + channel.toString(),
+        ephemeral: true,
+      });
+      return;
+    }
+
+    if (interaction.customId === "ticket:close") {
+      const ownerId = interaction.channel.topic?.match(/ticket-owner:(\d+)/)?.[1];
+      const isOwner = ownerId === interaction.user.id;
+      const isSupport = SUPPORT_ROLE_ID && interaction.member.roles?.cache?.has(SUPPORT_ROLE_ID);
+      const isManager = interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
+
+      if (!isOwner && !isSupport && !isManager) {
+        await interaction.reply({
+          content: "Somente quem abriu o ticket ou a equipe responsável pode fechá-lo.",
+          ephemeral: true,
+        });
+        return;
+      }
+
+      await interaction.reply({ content: "Ticket encerrado. Este canal será removido em alguns segundos." });
+      setTimeout(() => {
+        interaction.channel.delete("Ticket encerrado por " + interaction.user.tag).catch(console.error);
+      }, 5000);
+    }
+  } catch (error) {
+    console.error("Erro ao processar interação:", error);
+    const message = "Não foi possível concluir essa ação. Verifique as permissões do bot e as configurações.";
+    if (interaction.deferred || interaction.replied) {
+      await interaction.followUp({ content: message, ephemeral: true }).catch(() => {});
+    } else {
+      await interaction.reply({ content: message, ephemeral: true }).catch(() => {});
+    }
+  }
+});
+
+client.login(TOKEN);
