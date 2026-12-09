@@ -50,10 +50,10 @@ async function registerCommands() {
   const body = [panelCommand.toJSON(), purchasesCommand.toJSON()];
   if (GUILD_ID) {
     await rest.put(Routes.applicationGuildCommands(client.application.id, GUILD_ID), { body });
-    console.log("Comando /painel-tickets registrado no servidor", GUILD_ID);
+    console.log("Comandos /painel-tickets e /compras registrados no servidor", GUILD_ID);
   } else {
     await rest.put(Routes.applicationCommands(client.application.id), { body });
-    console.log("Comando global /painel-tickets registrado.");
+    console.log("Comandos globais /painel-tickets e /compras registrados.");
   }
 }
 
