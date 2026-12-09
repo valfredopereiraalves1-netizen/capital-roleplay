@@ -21,6 +21,62 @@ const SUPPORT_ROLE_ID = process.env.SUPPORT_ROLE_ID;
 const TICKET_GIF_URL = "https://cdn.discordapp.com/attachments/1571251205391523910/1580242577913942026/93F19115-B605-4611-BC58-9D52217E0809.gif?ex=6b1ac316&is=6b197196&hm=7c74910181db29b322532cdb8ffb80bc8204fe009111196f34034ce49e7151ea";
 const TICKET_CATEGORY_NAME = "🎫・TICKETS";
 const WELCOME_CHANNEL_ID = process.env.WELCOME_CHANNEL_ID || "1571254628853743778";
+const DEVELOPER_USER_ID = "1580250644441464873";
+const developmentTasks = [
+  "Terminar de melhorar o minimapa",
+  "Melhorar o visual do painel admin",
+  "Aplicar adaptabilidade no visual do painel admin",
+  "Remover o antigo sistema de configurações",
+  "Remover o sistema antigo de inventário",
+  "Criar o novo inventário",
+  "Aplicar funcionalidades no novo inventário",
+  "Criar tela de morte estilo GTA RP, com desmaio, temporizador, luz diminuindo e batimentos decorativos",
+];
+const taskStatuses = [
+  { id: "pending", label: "Pendente", style: ButtonStyle.Secondary },
+  { id: "doing", label: "Em andamento", style: ButtonStyle.Primary },
+  { id: "done", label: "Concluída", style: ButtonStyle.Success },
+  { id: "blocked", label: "Bloqueada", style: ButtonStyle.Danger },
+];
+
+function developmentPanel(statuses = developmentTasks.map(() => "pending")) {
+  const counts = { pending: 0, doing: 0, done: 0, blocked: 0 };
+  statuses.forEach((status) => { counts[status] = (counts[status] || 0) + 1; });
+  const statusLabel = (id) => taskStatuses.find((status) => status.id === id)?.label || "Pendente";
+  const description = developmentTasks.map((task, index) =>
+    "**" + (index + 1) + ". " + task + "**\\n" +
+    "Status: **" + statusLabel(statuses[index]) + "**"
+  ).join("\\n\\n");
+  const embed = new EmbedBuilder()
+    .setColor(0x1677d2)
+    .setTitle("METRÓPOLE RP | Desenvolvimento")
+    .setDescription(description)
+    .addFields({
+      name: "Progresso",
+      value: "**" + counts.done + "/" + developmentTasks.length + " concluídas**\\n" +
+        "Em andamento: " + counts.doing + " • Pendentes: " + counts.pending + " • Bloqueadas: " + counts.blocked,
+    })
+    .setFooter({ text: "Clique no botão de uma tarefa para alterar o status. Somente o desenvolvedor autorizado pode editar." });
+  const rows = [];
+  for (let start = 0; start < developmentTasks.length; start += 4) {
+    const row = new ActionRowBuilder();
+    for (let index = start; index < Math.min(start + 4, developmentTasks.length); index++) {
+      const status = taskStatuses.find((item) => item.id === statuses[index]) || taskStatuses[0];
+      row.addComponents(new ButtonBuilder()
+        .setCustomId("devtask:" + index + ":" + status.id)
+        .setLabel((index + 1) + ". " + status.label)
+        .setStyle(status.style));
+    }
+    rows.push(row);
+  }
+  return { embeds: [embed], components: rows };
+}
+
+function nextTaskStatus(current) {
+  const index = taskStatuses.findIndex((status) => status.id === current);
+  return taskStatuses[(index + 1) % taskStatuses.length].id;
+}
+
 
 if (!TOKEN) {
   console.error("ERRO: configure DISCORD_TOKEN nas variáveis de ambiente da Fadehost.");
@@ -44,6 +100,10 @@ const panelCommand = new SlashCommandBuilder()
 const purchasesCommand = new SlashCommandBuilder()
   .setName("compras")
   .setDescription("Abre um atendimento privado para assuntos de compras.");
+
+const developmentCommand = new SlashCommandBuilder()
+  .setName("painel-desenvolvimento")
+  .setDescription("Publica o painel de acompanhamento do desenvolvimento do RP.");
 
 async function registerCommands() {
   const rest = new REST({ version: "10" }).setToken(TOKEN);
@@ -254,6 +314,30 @@ client.on(Events.InteractionCreate, async (interaction) => {
       await channel.send({ embeds: [new EmbedBuilder().setImage(TICKET_GIF_URL)] });
       console.log("[TICKETS] GIF enviado no canal:", channel.id);
       await interaction.editReply({ content: "Seu atendimento de compras foi criado: " + channel.toString() });
+      return;
+    }
+
+    if (interaction.isButton() && interaction.customId.startsWith("devtask:")) {
+      if (interaction.user.id !== DEVELOPER_USER_ID) {
+        await interaction.reply({ content: "Somente o desenvolvedor autorizado pode alterar estas tarefas.", ephemeral: true });
+        return;
+      }
+      const [, rawIndex, currentStatus] = interaction.customId.split(":");
+      const index = Number(rawIndex);
+      if (!Number.isInteger(index) || index < 0 || index >= developmentTasks.length ||
+          !taskStatuses.some((status) => status.id === currentStatus)) {
+        await interaction.reply({ content: "Este botão de tarefa não é válido.", ephemeral: true });
+        return;
+      }
+      const statuses = developmentTasks.map(() => "pending");
+      for (const row of interaction.message.components) {
+        for (const component of row.components) {
+          const match = component.customId?.match(/^devtask:(\\d+):(pending|doing|done|blocked)$/);
+          if (match) statuses[Number(match[1])] = match[2];
+        }
+      }
+      statuses[index] = nextTaskStatus(currentStatus);
+      await interaction.update(developmentPanel(statuses));
       return;
     }
 
