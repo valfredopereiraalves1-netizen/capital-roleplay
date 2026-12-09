@@ -247,8 +247,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
   try {
     if (interaction.isChatInputCommand() && interaction.commandName === "painel-desenvolvimento") {
-      if (interaction.user.id !== DEVELOPER_USER_ID) {
-        await interaction.reply({ content: "Você não tem autorização para abrir o painel de desenvolvimento.", ephemeral: true });
+      if (interaction.channelId !== DEVELOPMENT_CHANNEL_ID ||
+          !interaction.channel?.permissionsFor(interaction.user)?.has(PermissionFlagsBits.ViewChannel)) {
+        await interaction.reply({ content: "Este comando só pode ser usado por quem tem acesso ao canal do painel de desenvolvimento.", ephemeral: true });
         return;
       }
       await interaction.deferReply({ ephemeral: true });
@@ -335,8 +336,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
 
     if (interaction.isButton() && interaction.customId.startsWith("devtask:")) {
-      if (interaction.user.id !== DEVELOPER_USER_ID) {
-        await interaction.reply({ content: "Somente o desenvolvedor autorizado pode alterar estas tarefas.", ephemeral: true });
+      if (interaction.channelId !== DEVELOPMENT_CHANNEL_ID ||
+          !interaction.channel?.permissionsFor(interaction.user)?.has(PermissionFlagsBits.ViewChannel)) {
+        await interaction.reply({ content: "Somente membros com acesso ao canal do painel podem alterar estas tarefas.", ephemeral: true });
         return;
       }
       const [, rawIndex, currentStatus] = interaction.customId.split(":");
