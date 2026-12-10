@@ -25,7 +25,6 @@ const SUPPORT_ROLE_ID = process.env.SUPPORT_ROLE_ID;
 const TICKET_GIF_URL = "https://cdn.discordapp.com/attachments/1571251205391523910/1580242577913942026/93F19115-B605-4611-BC58-9D52217E0809.gif?ex=6b1ac316&is=6b197196&hm=7c74910181db29b322532cdb8ffb80bc8204fe009111196f34034ce49e7151ea";
 const TICKET_CATEGORY_NAME = "🎫・TICKETS";
 const WELCOME_CHANNEL_ID = process.env.WELCOME_CHANNEL_ID || "1571254628853743778";
-const DEVELOPER_USER_ID = "1580250644441464873";
 const DEVELOPMENT_CHANNEL_ID = "1580059306773057546";
 const developmentTasks = [
   "Terminar de melhorar o minimapa",
@@ -37,6 +36,11 @@ const developmentTasks = [
   "Aplicar funcionalidades no novo inventário",
   "Criar tela de morte estilo GTA RP, com desmaio, temporizador, luz diminuindo e batimentos decorativos",
 ];
+function canUseDevelopmentPanel(interaction) {
+  return interaction.channelId === DEVELOPMENT_CHANNEL_ID &&
+    interaction.channel?.permissionsFor(interaction.user)?.has(PermissionFlagsBits.ViewChannel);
+}
+
 const taskStatuses = [
   { id: "pending", label: "Pendente", style: ButtonStyle.Secondary },
   { id: "doing", label: "Em andamento", style: ButtonStyle.Primary },
@@ -61,7 +65,7 @@ function developmentPanel(statuses = developmentTasks.map(() => "pending"), task
       value: "**" + counts.done + "/" + developmentTasks.length + " concluídas**\n" +
         "Em andamento: " + counts.doing + " • Pendentes: " + counts.pending + " • Bloqueadas: " + counts.blocked,
     })
-    .setFooter({ text: "Clique no botão de uma tarefa para alterar o status. Somente o desenvolvedor autorizado pode editar." });
+    .setFooter({ text: "Membros com acesso ao canal podem alterar status e editar tarefas." });
   const rows = [];
   for (let start = 0; start < tasks.length; start += 4) {
     const row = new ActionRowBuilder();
@@ -364,8 +368,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
 
     if (interaction.isButton() && interaction.customId === "devtask:edit") {
-      if (interaction.user.id !== DEVELOPER_USER_ID) {
-        await interaction.reply({ content: "Somente o desenvolvedor autorizado pode editar os nomes das tarefas.", ephemeral: true });
+      if (!canUseDevelopmentPanel(interaction)) {
+        await interaction.reply({ content: "Somente membros com acesso ao canal do painel podem editar estas tarefas.", ephemeral: true });
         return;
       }
       const menu = new StringSelectMenuBuilder()
@@ -384,8 +388,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
 
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith("devtask:edit-select:")) {
-      if (interaction.user.id !== DEVELOPER_USER_ID) {
-        await interaction.reply({ content: "Somente o desenvolvedor autorizado pode editar os nomes das tarefas.", ephemeral: true });
+      if (!canUseDevelopmentPanel(interaction)) {
+        await interaction.reply({ content: "Somente membros com acesso ao canal do painel podem editar estas tarefas.", ephemeral: true });
         return;
       }
       const panelMessageId = interaction.customId.split(":")[2];
@@ -413,8 +417,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
 
     if (interaction.isModalSubmit() && interaction.customId.startsWith("devtask:edit-modal:")) {
-      if (interaction.user.id !== DEVELOPER_USER_ID) {
-        await interaction.reply({ content: "Somente o desenvolvedor autorizado pode editar os nomes das tarefas.", ephemeral: true });
+      if (!canUseDevelopmentPanel(interaction)) {
+        await interaction.reply({ content: "Somente membros com acesso ao canal do painel podem editar estas tarefas.", ephemeral: true });
         return;
       }
       const [, , panelMessageId, rawIndex] = interaction.customId.split(":");
