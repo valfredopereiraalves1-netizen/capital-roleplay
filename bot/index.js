@@ -5,6 +5,10 @@ const {
   ButtonBuilder,
   ButtonStyle,
   ChannelType,
+  ModalBuilder,
+  StringSelectMenuBuilder,
+  TextInputBuilder,
+  TextInputStyle,
   Client,
   EmbedBuilder,
   Events,
@@ -40,11 +44,11 @@ const taskStatuses = [
   { id: "blocked", label: "Bloqueada", style: ButtonStyle.Danger },
 ];
 
-function developmentPanel(statuses = developmentTasks.map(() => "pending")) {
+function developmentPanel(statuses = developmentTasks.map(() => "pending"), tasks = developmentTasks) {
   const counts = { pending: 0, doing: 0, done: 0, blocked: 0 };
   statuses.forEach((status) => { counts[status] = (counts[status] || 0) + 1; });
   const statusLabel = (id) => taskStatuses.find((status) => status.id === id)?.label || "Pendente";
-  const description = developmentTasks.map((task, index) =>
+  const description = tasks.map((task, index) =>
     "**" + (index + 1) + ". " + task + "**\n" +
     "Status: **" + statusLabel(statuses[index]) + "**"
   ).join("\n\n");
@@ -59,9 +63,9 @@ function developmentPanel(statuses = developmentTasks.map(() => "pending")) {
     })
     .setFooter({ text: "Clique no botão de uma tarefa para alterar o status. Somente o desenvolvedor autorizado pode editar." });
   const rows = [];
-  for (let start = 0; start < developmentTasks.length; start += 4) {
+  for (let start = 0; start < tasks.length; start += 4) {
     const row = new ActionRowBuilder();
-    for (let index = start; index < Math.min(start + 4, developmentTasks.length); index++) {
+    for (let index = start; index < Math.min(start + 4, tasks.length); index++) {
       const status = taskStatuses.find((item) => item.id === statuses[index]) || taskStatuses[0];
       row.addComponents(new ButtonBuilder()
         .setCustomId("devtask:" + index + ":" + status.id)
@@ -70,7 +74,31 @@ function developmentPanel(statuses = developmentTasks.map(() => "pending")) {
     }
     rows.push(row);
   }
+  rows.push(new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId("devtask:edit")
+      .setLabel("Editar tarefas")
+      .setEmoji("✏️")
+      .setStyle(ButtonStyle.Secondary)
+  ));
   return { embeds: [embed], components: rows };
+}
+
+function getPanelTasks(message) {
+  const description = message.embeds?.[0]?.description || "";
+  const matches = [...description.matchAll(/\\*\\*\\d+\\. ([^*]+)\\*\\*\\nStatus:/g)];
+  return matches.length === developmentTasks.length ? matches.map((match) => match[1]) : [...developmentTasks];
+}
+
+function getPanelStatuses(message) {
+  const statuses = developmentTasks.map(() => "pending");
+  for (const row of message.components) {
+    for (const component of row.components) {
+      const match = component.customId?.match(/^devtask:(\\d+):(pending|doing|done|blocked)$/);
+      if (match) statuses[Number(match[1])] = match[2];
+    }
+  }
+  return statuses;
 }
 
 function nextTaskStatus(current) {
@@ -335,6 +363,79 @@ client.on(Events.InteractionCreate, async (interaction) => {
       return;
     }
 
+    if (interaction.isButton() && interaction.customId === "devtask:edit") {
+      if (interaction.user.id !== DEVELOPER_USER_ID) {
+        await interaction.reply({ content: "Somente o desenvolvedor autorizado pode editar os nomes das tarefas.", ephemeral: true });
+        return;
+      }
+      const menu = new StringSelectMenuBuilder()
+        .setCustomId("devtask:edit-select:" + interaction.message.id)
+        .setPlaceholder("Selecione a tarefa que deseja editar")
+        .addOptions(getPanelTasks(interaction.message).map((task, index) => ({
+          label: (index + 1) + ". " + task.slice(0, 85),
+          value: String(index),
+        })));
+      await interaction.reply({
+        content: "Escolha abaixo qual tarefa deseja alterar:",
+        components: [new ActionRowBuilder().addComponents(menu)],
+        ephemeral: true,
+      });
+      return;
+    }
+
+    if (interaction.isStringSelectMenu() && interaction.customId.startsWith("devtask:edit-select:")) {
+      if (interaction.user.id !== DEVELOPER_USER_ID) {
+        await interaction.reply({ content: "Somente o desenvolvedor autorizado pode editar os nomes das tarefas.", ephemeral: true });
+        return;
+      }
+      const panelMessageId = interaction.customId.split(":")[2];
+      const index = Number(interaction.values[0]);
+      const panelMessage = await interaction.channel.messages.fetch(panelMessageId);
+      const tasks = getPanelTasks(panelMessage);
+      if (!Number.isInteger(index) || index < 0 || index >= tasks.length) {
+        await interaction.reply({ content: "Tarefa inválida.", ephemeral: true });
+        return;
+      }
+      const modal = new ModalBuilder()
+        .setCustomId("devtask:edit-modal:" + panelMessageId + ":" + index)
+        .setTitle("Editar tarefa " + (index + 1));
+      const input = new TextInputBuilder()
+        .setCustomId("devtask-edit-name")
+        .setLabel("Novo nome da tarefa")
+        .setStyle(TextInputStyle.Paragraph)
+        .setMinLength(3)
+        .setMaxLength(100)
+        .setRequired(true)
+        .setValue(tasks[index]);
+      modal.addComponents(new ActionRowBuilder().addComponents(input));
+      await interaction.showModal(modal);
+      return;
+    }
+
+    if (interaction.isModalSubmit() && interaction.customId.startsWith("devtask:edit-modal:")) {
+      if (interaction.user.id !== DEVELOPER_USER_ID) {
+        await interaction.reply({ content: "Somente o desenvolvedor autorizado pode editar os nomes das tarefas.", ephemeral: true });
+        return;
+      }
+      const [, , panelMessageId, rawIndex] = interaction.customId.split(":");
+      const index = Number(rawIndex);
+      const newName = interaction.fields.getTextInputValue("devtask-edit-name").trim();
+      if (!newName || newName.length < 3 || newName.length > 100) {
+        await interaction.reply({ content: "Use um nome entre 3 e 100 caracteres.", ephemeral: true });
+        return;
+      }
+      const panelMessage = await interaction.channel.messages.fetch(panelMessageId);
+      const tasks = getPanelTasks(panelMessage);
+      if (!Number.isInteger(index) || index < 0 || index >= tasks.length) {
+        await interaction.reply({ content: "Tarefa inválida.", ephemeral: true });
+        return;
+      }
+      tasks[index] = newName;
+      await panelMessage.edit(developmentPanel(getPanelStatuses(panelMessage), tasks));
+      await interaction.reply({ content: "Tarefa " + (index + 1) + " atualizada com sucesso.", ephemeral: true });
+      return;
+    }
+
     if (interaction.isButton() && interaction.customId.startsWith("devtask:")) {
       if (interaction.channelId !== DEVELOPMENT_CHANNEL_ID ||
           !interaction.channel?.permissionsFor(interaction.user)?.has(PermissionFlagsBits.ViewChannel)) {
@@ -348,15 +449,10 @@ client.on(Events.InteractionCreate, async (interaction) => {
         await interaction.reply({ content: "Este botão de tarefa não é válido.", ephemeral: true });
         return;
       }
-      const statuses = developmentTasks.map(() => "pending");
-      for (const row of interaction.message.components) {
-        for (const component of row.components) {
-          const match = component.customId?.match(/^devtask:(\d+):(pending|doing|done|blocked)$/);
-          if (match) statuses[Number(match[1])] = match[2];
-        }
-      }
+      const statuses = getPanelStatuses(interaction.message);
+      const tasks = getPanelTasks(interaction.message);
       statuses[index] = nextTaskStatus(currentStatus);
-      await interaction.update(developmentPanel(statuses));
+      await interaction.update(developmentPanel(statuses, tasks));
       return;
     }
 
