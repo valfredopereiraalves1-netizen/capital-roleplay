@@ -86,7 +86,7 @@ function developmentPanel(statuses = developmentTasks.map(() => "pending"), task
 
 function getPanelTasks(message) {
   const description = message.embeds?.[0]?.description || "";
-  const matches = [...description.matchAll(/\\*\\*\\d+\\. ([^*]+)\\*\\*\\nStatus:/g)];
+  const matches = [...description.matchAll(/\*\*\d+\. ([^*]+)\*\*\nStatus:/g)];
   return matches.length === developmentTasks.length ? matches.map((match) => match[1]) : [...developmentTasks];
 }
 
@@ -94,7 +94,7 @@ function getPanelStatuses(message) {
   const statuses = developmentTasks.map(() => "pending");
   for (const row of message.components) {
     for (const component of row.components) {
-      const match = component.customId?.match(/^devtask:(\\d+):(pending|doing|done|blocked)$/);
+      const match = component.customId?.match(/^devtask:(\d+):(pending|doing|done|blocked)$/);
       if (match) statuses[Number(match[1])] = match[2];
     }
   }
