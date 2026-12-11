@@ -232,14 +232,26 @@ client.once(Events.ClientReady, async (readyClient) => {
 });
 
 client.on(Events.GuildMemberAdd, async (member) => {
+  const AUTO_ROLE_ID = "1580770257025372180";
+
+  // Cargo automático: falha aqui não pode impedir as mensagens de boas-vindas.
   try {
-    const AUTO_ROLE_ID = "1580770257025372180";
     await member.roles.add(AUTO_ROLE_ID, "Cargo automático ao entrar no Metrópole RP");
-    console.log("[WELCOME] Cargo automático atribuído:", AUTO_ROLE_ID, "para", member.user.tag);
+    console.log("[AUTO ROLE] Cargo atribuído:", AUTO_ROLE_ID, "para", member.user.tag);
+  } catch (error) {
+    console.error("[AUTO ROLE] Não foi possível atribuir o cargo:", {
+      user: member.user?.tag,
+      roleId: AUTO_ROLE_ID,
+      message: error?.message,
+      code: error?.code,
+    });
+  }
+
+  // Boas-vindas completas no canal original.
+  try {
     const channel = await member.client.channels.fetch(WELCOME_CHANNEL_ID);
     if (!channel || !channel.isTextBased()) {
-      console.error("[WELCOME] Canal de boas-vindas não encontrado ou não é um canal de texto:", WELCOME_CHANNEL_ID);
-      return;
+      throw new Error("Canal de boas-vindas completo não encontrado ou não é de texto: " + WELCOME_CHANNEL_ID);
     }
 
     const welcome = new EmbedBuilder()
@@ -250,27 +262,35 @@ client.on(Events.GuildMemberAdd, async (member) => {
       .setFooter({ text: "Metrópole Roleplay • Boas-vindas" });
 
     await channel.send({
-      content: member.toString() + "\n" + WELCOME_MEDIA_URL,
+      content: member.toString() + "\\n" + WELCOME_MEDIA_URL,
       embeds: [welcome],
       allowedMentions: { users: [member.id] },
     });
-    console.log("[WELCOME] Mensagem enviada para:", member.user.tag);
-    const shortChannel = await member.client.channels.fetch("1571261015902126231");
-    if (shortChannel && shortChannel.isTextBased()) {
-      await shortChannel.send({
-        content: member.toString() + " Seja bem-vindo(a) ao Metrópole RP! Aproveite a cidade e divirta-se.",
-        allowedMentions: { users: [member.id] },
-      });
-      console.log("[WELCOME] Mensagem curta enviada para:", member.user.tag);
-    } else {
-      console.error("[WELCOME] Canal da mensagem curta não encontrado ou não é um canal de texto.");
-    }
+    console.log("[WELCOME] Mensagem completa enviada para:", member.user.tag);
   } catch (error) {
-    console.error("[WELCOME] Falha ao enviar boas-vindas:", {
+    console.error("[WELCOME] Erro na mensagem completa:", {
       user: member.user?.tag,
       message: error?.message,
       code: error?.code,
-      stack: error?.stack,
+    });
+  }
+
+  // Mensagem curta no segundo canal, independente do resultado acima.
+  try {
+    const shortChannel = await member.client.channels.fetch("1571261015902126231");
+    if (!shortChannel || !shortChannel.isTextBased()) {
+      throw new Error("Canal da mensagem curta não encontrado ou não é de texto.");
+    }
+    await shortChannel.send({
+      content: member.toString() + " Seja bem-vindo(a) ao Metrópole RP! Aproveite a cidade e divirta-se.",
+      allowedMentions: { users: [member.id] },
+    });
+    console.log("[WELCOME] Mensagem curta enviada para:", member.user.tag);
+  } catch (error) {
+    console.error("[WELCOME] Erro na mensagem curta:", {
+      user: member.user?.tag,
+      message: error?.message,
+      code: error?.code,
     });
   }
 });
