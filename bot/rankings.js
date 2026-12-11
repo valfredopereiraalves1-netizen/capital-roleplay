@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {
   ActionRowBuilder,
+  AttachmentBuilder,
   ButtonBuilder,
   ButtonStyle,
   EmbedBuilder,
@@ -9,13 +10,14 @@ const {
   PermissionFlagsBits,
   SlashCommandBuilder,
 } = require("discord.js");
+const { createCanvas, loadImage } = require("@napi-rs/canvas");
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "rankings.json");
 const GUILD_ID = process.env.GUILD_ID || "1553568779282419764";
 const RANK_GIF_URL = "https://cdn.discordapp.com/attachments/1571251205391523910/1580241716936581341/06491EF0-199D-4CDA-B64B-DF424E3A4105.gif?ex=6b1c13c8&is=6b1ac248&hm=a087c0348df236b3921c0c100bcefa233074a2aec9de92adc7e517b7c33cb99d";
 
-let store = { messages: {}, voiceSeconds: {}, invites: {} };
+let store = { messages: {}, voiceSeconds: {}, invites: {}, panel: null };
 let writeQueue = Promise.resolve();
 const inviteSnapshots = new Map();
 const activeVoice = new Map();
@@ -29,6 +31,7 @@ function ensureData() {
       messages: parsed.messages || {},
       voiceSeconds: parsed.voiceSeconds || {},
       invites: parsed.invites || {},
+      panel: parsed.panel || null,
     };
   } catch (error) {
     console.error("[RANK] Não foi possível ler rankings.json:", error.message);
@@ -108,6 +111,73 @@ function rankingButtons() {
   )];
 }
 
+
+function topThree(bucket) {
+  return Object.entries(bucket).map(([userId, value]) => ({ userId, value: Number(value) || 0 }))
+    .filter(x => x.value > 0).sort((a, b) => b.value - a.value).slice(0, 3);
+}
+
+async function createRankingImage(guild) {
+  const canvas = createCanvas(1500, 760);
+  const ctx = canvas.getContext("2d");
+  const bg = ctx.createLinearGradient(0, 0, 1500, 760);
+  bg.addColorStop(0, "#061d16"); bg.addColorStop(1, "#0b3325");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 1500, 760);
+  ctx.strokeStyle = "#168354"; ctx.lineWidth = 4; ctx.strokeRect(3, 3, 1494, 754);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 48px Arial"; ctx.fillText("✦ RANKING GERAL", 52, 78);
+  ctx.fillStyle = "#b5cbbf"; ctx.font = "24px Arial"; ctx.fillText("METRÓPOLE ROLEPLAY • TOP 3 DA COMUNIDADE", 56, 120);
+  ctx.textAlign = "right"; ctx.font = "bold 18px Arial";
+  ctx.fillText("ATUALIZADO " + new Date().toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"}), 1440, 78); ctx.textAlign = "left";
+  const groups = [
+    {title:"TOP MENSAGENS", data:store.messages, color:"#16a36b", fmt:v=>Math.floor(v).toLocaleString("pt-BR")+" mensagens"},
+    {title:"TOP DE CALL", data:store.voiceSeconds, color:"#d5b13c", fmt:v=>formatDuration(v)},
+    {title:"TOP CONVITES", data:store.invites, color:"#d94b61", fmt:v=>Math.floor(v).toLocaleString("pt-BR")+(v===1?" convite":" convites")}
+  ];
+  for (let c=0;c<3;c++) {
+    const g=groups[c], x=42+c*480, y=158, w=438, h=550;
+    ctx.fillStyle="#102c23"; ctx.beginPath(); ctx.roundRect(x,y,w,h,24); ctx.fill();
+    ctx.strokeStyle=g.color; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle=g.color; ctx.beginPath(); ctx.roundRect(x+18,y+18,250,42,16); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.font="bold 20px Arial"; ctx.fillText(g.title,x+32,y+46);
+    const top=topThree(g.data);
+    if (!top.length) { ctx.fillStyle="#b6c8bf"; ctx.font="20px Arial"; ctx.fillText("Aguardando dados...",x+28,y+290); continue; }
+    for (let i=0;i<top.length;i++) {
+      const e=top[i], member=await guild.members.fetch(e.userId).catch(()=>null);
+      const cy=y+142+i*145, avatarUrl=member?.user.displayAvatarURL({extension:"png",size:128});
+      ctx.fillStyle=i===0?"#e2bd4b":"#d8e1dc"; ctx.font="bold 24px Arial";
+      ctx.fillText(["🥇 1º LUGAR","🥈 2º LUGAR","🥉 3º LUGAR"][i],x+26,cy-38);
+      if (avatarUrl) { try { const av=await loadImage(avatarUrl); ctx.save(); ctx.beginPath(); ctx.arc(x+72,cy+18,40,0,Math.PI*2); ctx.clip(); ctx.drawImage(av,x+32,cy-22,80,80); ctx.restore(); } catch {} }
+      ctx.fillStyle="#fff"; ctx.font="bold 24px Arial"; ctx.fillText((member?.displayName||"Membro").slice(0,18),x+130,cy+8);
+      ctx.fillStyle="#b8d4c6"; ctx.font="20px Arial"; ctx.fillText(g.fmt(e.value),x+130,cy+38);
+      ctx.strokeStyle="#315044"; ctx.beginPath(); ctx.moveTo(x+24,cy+78); ctx.lineTo(x+w-24,cy+78); ctx.stroke();
+    }
+  }
+  ctx.fillStyle="#91aa9e"; ctx.font="18px Arial"; ctx.fillText("Atualização automática a cada 5 minutos.",52,740);
+  return canvas.toBuffer("image/png");
+}
+
+async function refreshRankingPanel(client) {
+  if (!store.panel?.channelId || !store.panel?.messageId) return;
+  try {
+    const channel=await client.channels.fetch(store.panel.channelId);
+    const msg=await channel.messages.fetch(store.panel.messageId);
+    const guild=await client.guilds.fetch(GUILD_ID);
+    const png=await createRankingImage(guild);
+    const original=msg.embeds[0] ? EmbedBuilder.from(msg.embeds[0]) : new EmbedBuilder().setTitle("🏆 RANKING | METRÓPOLE");
+    const visual=new EmbedBuilder().setColor(0x126342).setImage("attachment://ranking-geral.png")
+      .setFooter({text:"Metrópole Roleplay • Atualização automática a cada 5 minutos"});
+    await msg.edit({embeds:[original,visual],components:rankingButtons(),
+      files:[new AttachmentBuilder(png,{name:"ranking-geral.png"})],attachments:[]});
+  } catch(e) { console.error("[RANK] Erro ao atualizar imagem:",e.message); }
+}
+
+async function findRankingPanel(channel, client) {
+  const msgs=await channel.messages.fetch({limit:50}).catch(()=>null);
+  if (!msgs) return null;
+  return msgs.find(m=>m.author.id===client.user.id &&
+    m.components.some(r=>r.components.some(c=>c.customId?.startsWith("ranking:")))) || null;
+}
+
 const rankingCommand = new SlashCommandBuilder()
   .setName("painel-rank")
   .setDescription("Publica o painel de rankings da comunidade.")
@@ -159,6 +229,8 @@ function initRankingTracking(client) {
       }
     }
     console.log("[RANK] Rastreamento de mensagens, calls e convites iniciado.");
+    if (store.panel?.messageId) await refreshRankingPanel(readyClient);
+    setInterval(() => refreshRankingPanel(readyClient), 5 * 60 * 1000);
   });
 
   client.on(Events.MessageCreate, (message) => {
@@ -234,8 +306,19 @@ async function handleRankingInteraction(interaction) {
       .setDescription("Acompanhe quem mais participa da nossa comunidade!\n\nEscolha abaixo o ranking que deseja consultar.")
       .setImage(RANK_GIF_URL)
       .setFooter({ text: "Metrópole Roleplay • Sua participação faz a diferença" });
-    await interaction.reply({ content: "Painel de ranking publicado!", ephemeral: true });
-    await interaction.channel.send({ embeds: [embed], components: rankingButtons() });
+    await interaction.deferReply({ ephemeral: true });
+    const existing = await findRankingPanel(interaction.channel, interaction.client);
+    const png = await createRankingImage(interaction.guild);
+    const visual = new EmbedBuilder().setColor(0x126342).setImage("attachment://ranking-geral.png")
+      .setFooter({ text: "Metrópole Roleplay • Atualização automática a cada 5 minutos" });
+    const options = { embeds: [embed, visual], components: rankingButtons(),
+      files: [new AttachmentBuilder(png, { name: "ranking-geral.png" })], attachments: [] };
+    const panelMessage = existing ? await existing.edit(options) : await interaction.channel.send(options);
+    store.panel = { channelId: interaction.channelId, messageId: panelMessage.id };
+    await saveData();
+    await interaction.editReply({ content: existing
+      ? "Painel existente atualizado com a imagem. Os botões foram mantidos."
+      : "Painel publicado com a imagem e os botões atuais." });
     return true;
   }
 
