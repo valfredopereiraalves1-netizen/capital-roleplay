@@ -122,11 +122,11 @@ async function createRankingImage(guild) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext("2d");
 
-  // Fundo verde escuro com textura diagonal, inspirado na referência enviada.
+  // Fundo azul petróleo, próximo ao verde original, com textura diagonal.
   const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#061b14");
-  bg.addColorStop(0.55, "#102d22");
-  bg.addColorStop(1, "#07150f");
+  bg.addColorStop(0, "#071c2b");
+  bg.addColorStop(0.55, "#10364a");
+  bg.addColorStop(1, "#081a29");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
   ctx.save();
@@ -137,7 +137,7 @@ async function createRankingImage(guild) {
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + H, H); ctx.stroke();
   }
   ctx.restore();
-  ctx.strokeStyle = "#087b4c";
+  ctx.strokeStyle = "#167ca5";
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.roundRect(1.5, 1.5, W - 3, H - 3, 28); ctx.stroke();
 
@@ -152,7 +152,7 @@ async function createRankingImage(guild) {
   const titleWidth = ctx.measureText("Ranking ").width;
   ctx.fillStyle = "#bfc8c2"; ctx.fillText("Geral", 145 + titleWidth, 94);
   ctx.font = "20px Arial"; ctx.fillStyle = "#9eaaa3";
-  ctx.fillText("Os três maiores de cada área do /conhecer", 146, 126);
+  ctx.fillText("Os três maiores de cada área da METRÓPOLE", 146, 126);
 
   // Pequena bandeira decorativa no canto superior direito.
   ctx.fillStyle = "#009246"; ctx.fillRect(1140, 27, 12, 25);
@@ -160,8 +160,8 @@ async function createRankingImage(guild) {
   ctx.fillStyle = "#ce2b37"; ctx.fillRect(1164, 27, 12, 25);
   ctx.strokeStyle = "#b9c7bf"; ctx.lineWidth = 1; ctx.strokeRect(1140, 27, 36, 25);
   ctx.beginPath(); ctx.roundRect(982, 66, 182, 30, 15);
-  ctx.fillStyle = "#063d2a"; ctx.fill();
-  ctx.strokeStyle = "#087c4d"; ctx.stroke();
+  ctx.fillStyle = "#103b55"; ctx.fill();
+  ctx.strokeStyle = "#167ca5"; ctx.stroke();
   ctx.font = "bold 13px Arial"; ctx.fillStyle = "#e7f4eb"; ctx.textAlign = "center";
   ctx.fillText("ATUALIZADO ÀS " + new Date().toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"}), 1073, 86);
   ctx.textAlign = "left";
@@ -194,7 +194,7 @@ async function createRankingImage(guild) {
     ctx.save();
     ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.clip();
     if (image) ctx.drawImage(image, cx - radius, cy - radius, radius * 2, radius * 2);
-    else { ctx.fillStyle = "#315344"; ctx.fillRect(cx-radius, cy-radius, radius*2, radius*2); }
+    else { ctx.fillStyle = "#34566b"; ctx.fillRect(cx-radius, cy-radius, radius*2, radius*2); }
     ctx.restore();
     ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.strokeStyle = "#f7c400"; ctx.lineWidth = 3; ctx.stroke();
@@ -218,8 +218,8 @@ async function createRankingImage(guild) {
     const x = 35 + col * 384, y = 164, w = 361, h = 540;
     const top = topThree(g.data);
     const cardBg = ctx.createLinearGradient(x, y, x + w, y + h);
-    cardBg.addColorStop(0, "#17382b");
-    cardBg.addColorStop(1, col === 2 ? "#211e1d" : "#1b3027");
+    cardBg.addColorStop(0, "#17394b");
+    cardBg.addColorStop(1, col === 2 ? "#202c36" : "#1a3040");
     ctx.beginPath(); ctx.roundRect(x, y, w, h, 28);
     ctx.fillStyle = cardBg; ctx.fill();
     ctx.strokeStyle = col === 1 ? "#7d8982" : g.color;
@@ -278,7 +278,7 @@ async function createRankingImage(guild) {
         ctx.save(); ctx.beginPath(); ctx.arc(x + 89, ry + 24, 17, 0, Math.PI * 2); ctx.clip();
         ctx.drawImage(info.avatar, x + 72, ry + 7, 34, 34); ctx.restore();
       } else {
-        ctx.beginPath(); ctx.arc(x + 89, ry + 24, 17, 0, Math.PI * 2); ctx.fillStyle = "#385849"; ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 89, ry + 24, 17, 0, Math.PI * 2); ctx.fillStyle = "#385a70"; ctx.fill();
       }
       ctx.font = "17px Arial"; ctx.fillStyle = "#e8eee9";
       ctx.fillText(info.name.slice(0, 15), x + 116, ry + 29);
@@ -290,7 +290,7 @@ async function createRankingImage(guild) {
   ctx.font = "14px Arial"; ctx.fillStyle = "#82948a";
   ctx.fillText("Atualiza a cada 5 minutos", 40, 744);
   ctx.textAlign = "right";
-  ctx.fillText("Obrigado por fazer parte do /conhecer", 1160, 744);
+  ctx.fillText("Obrigado por fazer parte da METRÓPOLE", 1160, 744);
   ctx.textAlign = "left";
   return canvas.toBuffer("image/png");
 }
