@@ -163,10 +163,14 @@ async function refreshRankingPanel(client) {
     const msg=await channel.messages.fetch(store.panel.messageId);
     const guild=await client.guilds.fetch(GUILD_ID);
     const png=await createRankingImage(guild);
-    const original=msg.embeds[0] ? EmbedBuilder.from(msg.embeds[0]) : new EmbedBuilder().setTitle("🏆 RANKING | METRÓPOLE");
-    const visual=new EmbedBuilder().setColor(0x126342).setImage("attachment://ranking-geral.png")
-      .setFooter({text:"Metrópole Roleplay • Atualização automática a cada 5 minutos"});
-    await msg.edit({embeds:[original,visual],components:rankingButtons(),
+    const panel = new EmbedBuilder()
+      .setColor(0x126342)
+      .setTitle("🏆 Ranking Geral")
+      .setDescription("Clique em um botão abaixo para ver o Top 10 de cada área • Atualiza a cada 5 min")
+      .setImage("attachment://ranking-geral.png")
+      .setFooter({text:"Metrópole Roleplay • Ranking atualizado automaticamente"})
+      .setTimestamp();
+    await msg.edit({embeds:[panel],components:rankingButtons(),
       files:[new AttachmentBuilder(png,{name:"ranking-geral.png"})],attachments:[]});
   } catch(e) { console.error("[RANK] Erro ao atualizar imagem:",e.message); }
 }
@@ -300,18 +304,17 @@ async function handleRankingInteraction(interaction) {
       await interaction.reply({ content: "Você precisa da permissão Gerenciar servidor para publicar o painel.", ephemeral: true });
       return true;
     }
-    const embed = new EmbedBuilder()
-      .setColor(0x1677d2)
-      .setTitle("🏆 RANKING | METRÓPOLE")
-      .setDescription("Acompanhe quem mais participa da nossa comunidade!\n\nEscolha abaixo o ranking que deseja consultar.")
-      .setImage(RANK_GIF_URL)
-      .setFooter({ text: "Metrópole Roleplay • Sua participação faz a diferença" });
     await interaction.deferReply({ ephemeral: true });
     const existing = await findRankingPanel(interaction.channel, interaction.client);
     const png = await createRankingImage(interaction.guild);
-    const visual = new EmbedBuilder().setColor(0x126342).setImage("attachment://ranking-geral.png")
-      .setFooter({ text: "Metrópole Roleplay • Atualização automática a cada 5 minutos" });
-    const options = { embeds: [embed, visual], components: rankingButtons(),
+    const embed = new EmbedBuilder()
+      .setColor(0x126342)
+      .setTitle("🏆 Ranking Geral")
+      .setDescription("Clique em um botão abaixo para ver o Top 10 de cada área • Atualiza a cada 5 min")
+      .setImage("attachment://ranking-geral.png")
+      .setFooter({ text: "Metrópole Roleplay • Ranking atualizado automaticamente" })
+      .setTimestamp();
+    const options = { embeds: [embed], components: rankingButtons(),
       files: [new AttachmentBuilder(png, { name: "ranking-geral.png" })], attachments: [] };
     const panelMessage = existing ? await existing.edit(options) : await interaction.channel.send(options);
     store.panel = { channelId: interaction.channelId, messageId: panelMessage.id };
