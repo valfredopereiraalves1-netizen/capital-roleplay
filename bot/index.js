@@ -232,7 +232,7 @@ client.once(Events.ClientReady, async (readyClient) => {
 });
 
 client.on(Events.GuildMemberAdd, async (member) => {
-  const AUTO_ROLE_ID = "1580770257025372180";
+  const AUTO_ROLE_ID = "1571474203675328552";
 
   // Cargo automático com validação explícita de servidor, cargo, permissão e hierarquia.
   try {
