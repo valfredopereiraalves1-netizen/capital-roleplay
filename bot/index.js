@@ -234,16 +234,35 @@ client.once(Events.ClientReady, async (readyClient) => {
 client.on(Events.GuildMemberAdd, async (member) => {
   const AUTO_ROLE_ID = "1580770257025372180";
 
-  // Cargo automático: falha aqui não pode impedir as mensagens de boas-vindas.
+  // Cargo automático com validação explícita de servidor, cargo, permissão e hierarquia.
   try {
-    await member.roles.add(AUTO_ROLE_ID, "Cargo automático ao entrar no Metrópole RP");
-    console.log("[AUTO ROLE] Cargo atribuído:", AUTO_ROLE_ID, "para", member.user.tag);
+    if (member.guild.id !== GUILD_ID) {
+      throw new Error("Evento recebido em servidor inesperado: " + member.guild.id);
+    }
+
+    const role = await member.guild.roles.fetch(AUTO_ROLE_ID);
+    if (!role) {
+      throw new Error("O cargo " + AUTO_ROLE_ID + " não existe neste servidor.");
+    }
+
+    const botMember = await member.guild.members.fetchMe();
+    if (!botMember.permissions.has(PermissionFlagsBits.ManageRoles)) {
+      throw new Error("O bot não possui a permissão Gerenciar cargos.");
+    }
+    if (!role.editable) {
+      throw new Error("O cargo está acima do cargo mais alto do bot ou é gerenciado pelo Discord. Mova o cargo do bot para cima dele.");
+    }
+
+    await member.roles.add(role, "Cargo automático ao entrar no Metrópole RP");
+    console.log("[AUTO ROLE] SUCESSO: cargo " + role.name + " (" + AUTO_ROLE_ID + ") atribuído a " + member.user.tag);
   } catch (error) {
-    console.error("[AUTO ROLE] Não foi possível atribuir o cargo:", {
-      user: member.user?.tag,
-      roleId: AUTO_ROLE_ID,
-      message: error?.message,
-      code: error?.code,
+    console.error("[AUTO ROLE] FALHA AO ATRIBUIR CARGO:", {
+      servidor: member.guild?.id,
+      usuario: member.user?.tag,
+      cargo: AUTO_ROLE_ID,
+      mensagem: error?.message,
+      codigo: error?.code,
+      dica: "Verifique o intent GuildMembers no Developer Portal e a permissão/hierarquia Gerenciar cargos.",
     });
   }
 
