@@ -20,6 +20,7 @@ const {
 } = require("discord.js");
 
 const { sorteioCommand, handleGiveawayInteraction } = require("./giveaways");
+const { rankingCommand, initRankingTracking, handleRankingInteraction } = require("./rankings");
 
 const TOKEN = process.env.DISCORD_TOKEN || process.env.DISCORD_BOT_TOKEN || process.env.BOT_TOKEN;
 const GUILD_ID = process.env.GUILD_ID || "1553568779282419764";
@@ -118,7 +119,8 @@ if (!TOKEN) {
   process.exit(1);
 }
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildInvites] });
+initRankingTracking(client);
 
 const ticketTypes = [
   { id: "suporte", label: "Suporte geral", emoji: "🛠️" },
@@ -142,7 +144,7 @@ const developmentCommand = new SlashCommandBuilder()
 
 async function registerCommands() {
   const rest = new REST({ version: "10" }).setToken(TOKEN);
-  const body = [panelCommand.toJSON(), purchasesCommand.toJSON(), developmentCommand.toJSON(), sorteioCommand.toJSON()];
+  const body = [panelCommand.toJSON(), purchasesCommand.toJSON(), developmentCommand.toJSON(), sorteioCommand.toJSON(), rankingCommand.toJSON()];
   if (GUILD_ID) {
     await rest.put(Routes.applicationGuildCommands(client.application.id, GUILD_ID), { body });
     console.log("Comandos /painel-tickets, /compras e /painel-desenvolvimento registrados no servidor", GUILD_ID);
@@ -281,6 +283,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
   try {
     if (await handleGiveawayInteraction(interaction)) return;
+    if (await handleRankingInteraction(interaction)) return;
 
     if (interaction.isChatInputCommand() && interaction.commandName === "painel-desenvolvimento") {
       if (interaction.channelId !== DEVELOPMENT_CHANNEL_ID ||
