@@ -258,7 +258,7 @@ client.on(Events.GuildMemberAdd, async (member) => {
       .setColor(0x1677d2)
       .setTitle("BEM-VINDO(A) À METRÓPOLE")
       .setDescription(
-        "Seja muito bem-vindo(a), " + member.toString() + "!\n\n" +
+        "Seja muito bem-vindo(a)!\n\n" +
         "Esperamos que você tenha uma ótima experiência no Metrópole Roleplay. " +
         "Confira as orientações do servidor e aproveite!"
       )
@@ -267,6 +267,7 @@ client.on(Events.GuildMemberAdd, async (member) => {
       .setFooter({ text: "Metrópole Roleplay • Boas-vindas" });
 
     await channel.send({
+      content: member.toString(),
       embeds: [welcome],
       allowedMentions: { users: [member.id] },
     });
