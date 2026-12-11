@@ -118,41 +118,180 @@ function topThree(bucket) {
 }
 
 async function createRankingImage(guild) {
-  const canvas = createCanvas(1500, 760);
+  const W = 1200, H = 770;
+  const canvas = createCanvas(W, H);
   const ctx = canvas.getContext("2d");
-  const bg = ctx.createLinearGradient(0, 0, 1500, 760);
-  bg.addColorStop(0, "#061d16"); bg.addColorStop(1, "#0b3325");
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, 1500, 760);
-  ctx.strokeStyle = "#168354"; ctx.lineWidth = 4; ctx.strokeRect(3, 3, 1494, 754);
-  ctx.fillStyle = "#fff"; ctx.font = "bold 48px Arial"; ctx.fillText("✦ RANKING GERAL", 52, 78);
-  ctx.fillStyle = "#b5cbbf"; ctx.font = "24px Arial"; ctx.fillText("METRÓPOLE ROLEPLAY • TOP 3 DA COMUNIDADE", 56, 120);
-  ctx.textAlign = "right"; ctx.font = "bold 18px Arial";
-  ctx.fillText("ATUALIZADO " + new Date().toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"}), 1440, 78); ctx.textAlign = "left";
+
+  // Fundo verde escuro com textura diagonal, inspirado na referência enviada.
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#061b14");
+  bg.addColorStop(0.55, "#102d22");
+  bg.addColorStop(1, "#07150f");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.globalAlpha = 0.075;
+  ctx.strokeStyle = "#a9c7b5";
+  ctx.lineWidth = 1;
+  for (let x = -H; x < W + H; x += 26) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + H, H); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = "#087b4c";
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(1.5, 1.5, W - 3, H - 3, 28); ctx.stroke();
+
+  // Cabeçalho.
+  ctx.beginPath(); ctx.arc(88, 80, 28, 0, Math.PI * 2);
+  ctx.strokeStyle = "#e8f1eb"; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = "#f4f8f5"; ctx.font = "bold 31px Arial"; ctx.textAlign = "center";
+  ctx.fillText("★", 88, 91);
+  ctx.textAlign = "left";
+  ctx.font = "bold 47px Arial"; ctx.fillStyle = "#f6f8f6";
+  ctx.fillText("Ranking", 145, 94);
+  const titleWidth = ctx.measureText("Ranking ").width;
+  ctx.fillStyle = "#bfc8c2"; ctx.fillText("Geral", 145 + titleWidth, 94);
+  ctx.font = "20px Arial"; ctx.fillStyle = "#9eaaa3";
+  ctx.fillText("Os três maiores de cada área do /conhecer", 146, 126);
+
+  // Pequena bandeira decorativa no canto superior direito.
+  ctx.fillStyle = "#009246"; ctx.fillRect(1140, 27, 12, 25);
+  ctx.fillStyle = "#f5f5f5"; ctx.fillRect(1152, 27, 12, 25);
+  ctx.fillStyle = "#ce2b37"; ctx.fillRect(1164, 27, 12, 25);
+  ctx.strokeStyle = "#b9c7bf"; ctx.lineWidth = 1; ctx.strokeRect(1140, 27, 36, 25);
+  ctx.beginPath(); ctx.roundRect(982, 66, 182, 30, 15);
+  ctx.fillStyle = "#063d2a"; ctx.fill();
+  ctx.strokeStyle = "#087c4d"; ctx.stroke();
+  ctx.font = "bold 13px Arial"; ctx.fillStyle = "#e7f4eb"; ctx.textAlign = "center";
+  ctx.fillText("ATUALIZADO ÀS " + new Date().toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"}), 1073, 86);
+  ctx.textAlign = "left";
+
   const groups = [
-    {title:"TOP MENSAGENS", data:store.messages, color:"#16a36b", fmt:v=>Math.floor(v).toLocaleString("pt-BR")+" mensagens"},
-    {title:"TOP DE CALL", data:store.voiceSeconds, color:"#d5b13c", fmt:v=>formatDuration(v)},
-    {title:"TOP CONVITES", data:store.invites, color:"#d94b61", fmt:v=>Math.floor(v).toLocaleString("pt-BR")+(v===1?" convite":" convites")}
+    { title: "TOP CHAT", data: store.messages, color: "#079653", metric: v => Math.floor(v).toLocaleString("pt-BR"), label: "Mensagens enviadas" },
+    { title: "TOP DE CALL", data: store.voiceSeconds, color: "#d8ddd9", metric: v => {
+      const sec = Math.floor(v), h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), ss = sec % 60;
+      return h + "h " + m + "m " + ss + "s";
+    }, label: "Tempo em call" },
+    { title: "TOP REC/MIG", data: store.invites, color: "#d52c43", metric: v => Math.floor(v).toLocaleString("pt-BR"), label: "Convites" },
   ];
-  for (let c=0;c<3;c++) {
-    const g=groups[c], x=42+c*480, y=158, w=438, h=550;
-    ctx.fillStyle="#102c23"; ctx.beginPath(); ctx.roundRect(x,y,w,h,24); ctx.fill();
-    ctx.strokeStyle=g.color; ctx.lineWidth=2; ctx.stroke();
-    ctx.fillStyle=g.color; ctx.beginPath(); ctx.roundRect(x+18,y+18,250,42,16); ctx.fill();
-    ctx.fillStyle="#fff"; ctx.font="bold 20px Arial"; ctx.fillText(g.title,x+32,y+46);
-    const top=topThree(g.data);
-    if (!top.length) { ctx.fillStyle="#b6c8bf"; ctx.font="20px Arial"; ctx.fillText("Aguardando dados...",x+28,y+290); continue; }
-    for (let i=0;i<top.length;i++) {
-      const e=top[i], member=await guild.members.fetch(e.userId).catch(()=>null);
-      const cy=y+142+i*145, avatarUrl=member?.user.displayAvatarURL({extension:"png",size:128});
-      ctx.fillStyle=i===0?"#e2bd4b":"#d8e1dc"; ctx.font="bold 24px Arial";
-      ctx.fillText(["🥇 1º LUGAR","🥈 2º LUGAR","🥉 3º LUGAR"][i],x+26,cy-38);
-      if (avatarUrl) { try { const av=await loadImage(avatarUrl); ctx.save(); ctx.beginPath(); ctx.arc(x+72,cy+18,40,0,Math.PI*2); ctx.clip(); ctx.drawImage(av,x+32,cy-22,80,80); ctx.restore(); } catch {} }
-      ctx.fillStyle="#fff"; ctx.font="bold 24px Arial"; ctx.fillText((member?.displayName||"Membro").slice(0,18),x+130,cy+8);
-      ctx.fillStyle="#b8d4c6"; ctx.font="20px Arial"; ctx.fillText(g.fmt(e.value),x+130,cy+38);
-      ctx.strokeStyle="#315044"; ctx.beginPath(); ctx.moveTo(x+24,cy+78); ctx.lineTo(x+w-24,cy+78); ctx.stroke();
+
+  async function getMemberData(entry) {
+    const member = await guild.members.fetch(entry.userId).catch(() => null);
+    let avatar = null;
+    if (member) {
+      try { avatar = await loadImage(member.user.displayAvatarURL({ extension: "png", size: 256 })); } catch {}
+    }
+    return { name: member?.displayName || "Membro", avatar };
+  }
+
+  function drawAvatar(image, cx, cy, radius, ringColor = "#f3bd00") {
+    ctx.save();
+    ctx.shadowColor = "#ffc400";
+    ctx.shadowBlur = 19;
+    ctx.beginPath(); ctx.arc(cx, cy, radius + 5, 0, Math.PI * 2);
+    ctx.strokeStyle = ringColor; ctx.lineWidth = 5; ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.clip();
+    if (image) ctx.drawImage(image, cx - radius, cy - radius, radius * 2, radius * 2);
+    else { ctx.fillStyle = "#315344"; ctx.fillRect(cx-radius, cy-radius, radius*2, radius*2); }
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = "#f7c400"; ctx.lineWidth = 3; ctx.stroke();
+  }
+
+  function drawCrown(cx, cy) {
+    ctx.save();
+    ctx.fillStyle = "#f3bd00";
+    ctx.shadowColor = "#f3bd00"; ctx.shadowBlur = 13;
+    ctx.beginPath();
+    ctx.moveTo(cx - 28, cy + 15); ctx.lineTo(cx - 28, cy - 10);
+    ctx.lineTo(cx - 13, cy + 1); ctx.lineTo(cx, cy - 20);
+    ctx.lineTo(cx + 13, cy + 1); ctx.lineTo(cx + 28, cy - 10);
+    ctx.lineTo(cx + 28, cy + 15); ctx.closePath(); ctx.fill();
+    ctx.fillRect(cx - 28, cy + 15, 56, 7);
+    ctx.restore();
+  }
+
+  for (let col = 0; col < groups.length; col++) {
+    const g = groups[col];
+    const x = 35 + col * 384, y = 164, w = 361, h = 540;
+    const top = topThree(g.data);
+    const cardBg = ctx.createLinearGradient(x, y, x + w, y + h);
+    cardBg.addColorStop(0, "#17382b");
+    cardBg.addColorStop(1, col === 2 ? "#211e1d" : "#1b3027");
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 28);
+    ctx.fillStyle = cardBg; ctx.fill();
+    ctx.strokeStyle = col === 1 ? "#7d8982" : g.color;
+    ctx.lineWidth = 1.5; ctx.stroke();
+
+    // Faixa superior colorida e etiqueta.
+    ctx.beginPath(); ctx.roundRect(x + 28, y + 7, w - 56, 3, 2);
+    ctx.fillStyle = g.color; ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x + 22, y + 28, col === 1 ? 138 : 112, 31, 16);
+    ctx.fillStyle = g.color; ctx.fill();
+    ctx.font = "bold 14px Arial"; ctx.fillStyle = col === 1 ? "#17221c" : "#ffffff";
+    ctx.fillText(g.title, x + 36, y + 49);
+    ctx.font = "bold 13px Arial"; ctx.fillStyle = "#aab5ae";
+    ctx.textAlign = "right"; ctx.fillText("TOP 3", x + w - 22, y + 49); ctx.textAlign = "left";
+
+    if (!top.length) {
+      ctx.font = "17px Arial"; ctx.fillStyle = "#b8c8bf";
+      ctx.textAlign = "center"; ctx.fillText("Aguardando dados...", x + w/2, y + 300); ctx.textAlign = "left";
+      continue;
+    }
+
+    const first = top[0];
+    const firstData = await getMemberData(first);
+    const centerX = x + w / 2;
+    drawCrown(centerX, y + 111);
+    drawAvatar(firstData.avatar, centerX, y + 187, 72);
+    ctx.beginPath(); ctx.arc(centerX + 54, y + 239, 19, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffbd00"; ctx.fill();
+    ctx.strokeStyle = "#15251d"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = "bold 18px Arial"; ctx.fillStyle = "#111a14";
+    ctx.textAlign = "center"; ctx.fillText("1", centerX + 54, y + 246);
+    ctx.font = "bold 25px Arial"; ctx.fillStyle = "#f4f6f4";
+    ctx.fillText(firstData.name.slice(0, 22), centerX, y + 303);
+    ctx.beginPath(); ctx.roundRect(x + 22, y + 316, w - 44, 58, 16);
+    ctx.fillStyle = "rgba(255,255,255,0.07)"; ctx.fill();
+    ctx.strokeStyle = g.color; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.font = "bold 30px Arial"; ctx.fillStyle = "#ffffff";
+    ctx.fillText(g.metric(first.value), centerX, y + 356);
+    ctx.font = "14px Arial"; ctx.fillStyle = "#9eaaa3";
+    ctx.fillText(g.label, centerX, y + 397);
+    ctx.textAlign = "left";
+
+    // Segundo e terceiro colocados em linhas compactas.
+    for (let i = 1; i < Math.min(top.length, 3); i++) {
+      const e = top[i], info = await getMemberData(e);
+      const ry = y + 420 + (i - 1) * 56;
+      ctx.beginPath(); ctx.roundRect(x + 20, ry, w - 40, 48, 13);
+      ctx.fillStyle = "rgba(255,255,255,0.055)"; ctx.fill();
+      ctx.strokeStyle = "rgba(210,225,215,0.12)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + 46, ry + 24, 14, 0, Math.PI * 2);
+      ctx.fillStyle = i === 1 ? "#d6dadd" : "#d9822b"; ctx.fill();
+      ctx.font = "bold 14px Arial"; ctx.fillStyle = "#18221c";
+      ctx.textAlign = "center"; ctx.fillText(String(i + 1), x + 46, ry + 29);
+      ctx.textAlign = "left";
+      if (info.avatar) {
+        ctx.save(); ctx.beginPath(); ctx.arc(x + 89, ry + 24, 17, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(info.avatar, x + 72, ry + 7, 34, 34); ctx.restore();
+      } else {
+        ctx.beginPath(); ctx.arc(x + 89, ry + 24, 17, 0, Math.PI * 2); ctx.fillStyle = "#385849"; ctx.fill();
+      }
+      ctx.font = "17px Arial"; ctx.fillStyle = "#e8eee9";
+      ctx.fillText(info.name.slice(0, 15), x + 116, ry + 29);
+      ctx.font = "bold 15px Arial"; ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "right"; ctx.fillText(g.metric(e.value), x + w - 32, ry + 29); ctx.textAlign = "left";
     }
   }
-  ctx.fillStyle="#91aa9e"; ctx.font="18px Arial"; ctx.fillText("Atualização automática a cada 5 minutos.",52,740);
+
+  ctx.font = "14px Arial"; ctx.fillStyle = "#82948a";
+  ctx.fillText("Atualiza a cada 5 minutos", 40, 744);
+  ctx.textAlign = "right";
+  ctx.fillText("Obrigado por fazer parte do /conhecer", 1160, 744);
+  ctx.textAlign = "left";
   return canvas.toBuffer("image/png");
 }
 
