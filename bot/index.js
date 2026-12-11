@@ -233,6 +233,9 @@ client.once(Events.ClientReady, async (readyClient) => {
 
 client.on(Events.GuildMemberAdd, async (member) => {
   try {
+    const AUTO_ROLE_ID = "1580770257025372180";
+    await member.roles.add(AUTO_ROLE_ID, "Cargo automático ao entrar no Metrópole RP");
+    console.log("[WELCOME] Cargo automático atribuído:", AUTO_ROLE_ID, "para", member.user.tag);
     const channel = await member.client.channels.fetch(WELCOME_CHANNEL_ID);
     if (!channel || !channel.isTextBased()) {
       console.error("[WELCOME] Canal de boas-vindas não encontrado ou não é um canal de texto:", WELCOME_CHANNEL_ID);
