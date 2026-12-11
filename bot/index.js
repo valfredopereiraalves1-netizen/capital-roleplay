@@ -27,7 +27,8 @@ const GUILD_ID = process.env.GUILD_ID || "1553568779282419764";
 const SUPPORT_ROLE_ID = process.env.SUPPORT_ROLE_ID;
 const TICKET_GIF_URL = "https://cdn.discordapp.com/attachments/1571251205391523910/1580242577913942026/93F19115-B605-4611-BC58-9D52217E0809.gif?ex=6b1ac316&is=6b197196&hm=7c74910181db29b322532cdb8ffb80bc8204fe009111196f34034ce49e7151ea";
 const TICKET_CATEGORY_NAME = "🎫・TICKETS";
-const WELCOME_CHANNEL_ID = process.env.WELCOME_CHANNEL_ID || "1571254628853743778";
+const WELCOME_CHANNEL_ID = process.env.WELCOME_CHANNEL_ID || "1571261015902126231";
+const WELCOME_MEDIA_URL = "https://cdn.discordapp.com/attachments/1241441804826574850/1580768328811679946/Sam_O_Nick_pindown.io_1796954897.mov?ex=6b1cacba&is=6b1b5b3a&hm=3c7117f6e949c34736c50e9500728aa7204805e6a09186903de8343e3323badc";
 const DEVELOPMENT_CHANNEL_ID = "1580059306773057546";
 const developmentTasks = [
   "Terminar de melhorar o minimapa",
@@ -240,18 +241,13 @@ client.on(Events.GuildMemberAdd, async (member) => {
 
     const welcome = new EmbedBuilder()
       .setColor(0x1677d2)
-      .setTitle("BEM-VINDO(A) À METRÓPOLE")
-      .setDescription(
-        "Seja muito bem-vindo(a), " + member.toString() + "!\n\n" +
-        "Esperamos que você tenha uma ótima experiência no Metrópole Roleplay. " +
-        "Confira as orientações do servidor e aproveite!"
-      )
+      .setTitle("BEM-VINDO(A) AO METRÓPOLE RP")
+      .setDescription("Seja bem-vindo(a) ao Metrópole RP! Aproveite a cidade e divirta-se.")
       .setThumbnail(member.user.displayAvatarURL({ size: 256 }))
-      .setImage(TICKET_GIF_URL)
       .setFooter({ text: "Metrópole Roleplay • Boas-vindas" });
 
     await channel.send({
-      content: member.toString(),
+      content: member.toString() + "\n" + WELCOME_MEDIA_URL,
       embeds: [welcome],
       allowedMentions: { users: [member.id] },
     });
