@@ -255,6 +255,16 @@ client.on(Events.GuildMemberAdd, async (member) => {
       allowedMentions: { users: [member.id] },
     });
     console.log("[WELCOME] Mensagem enviada para:", member.user.tag);
+    const shortChannel = await member.client.channels.fetch("1571261015902126231");
+    if (shortChannel && shortChannel.isTextBased()) {
+      await shortChannel.send({
+        content: member.toString() + " Seja bem-vindo(a) ao Metrópole RP! Aproveite a cidade e divirta-se.",
+        allowedMentions: { users: [member.id] },
+      });
+      console.log("[WELCOME] Mensagem curta enviada para:", member.user.tag);
+    } else {
+      console.error("[WELCOME] Canal da mensagem curta não encontrado ou não é um canal de texto.");
+    }
   } catch (error) {
     console.error("[WELCOME] Falha ao enviar boas-vindas:", {
       user: member.user?.tag,
