@@ -702,7 +702,7 @@ const killLogServer = http.createServer(async (req, res) => {
   if (req.method !== "POST" || req.url !== "/api/roblox/kill") return sendJson(res, 404, { ok: false, error: "not_found" });
   if (!KILL_LOG_SECRET) return sendJson(res, 503, { ok: false, error: "kill_logs_not_configured" });
 
-  const expected = Buffer.from("Bearer " + KILL_LOG_SECRET);
+  const expected = Buffer.from(KILL_LOG_SECRET);
   const received = Buffer.from(req.headers.authorization || "");
   if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) {
     return sendJson(res, 401, { ok: false, error: "unauthorized" });
