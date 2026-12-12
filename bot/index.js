@@ -1,5 +1,8 @@
 require("dotenv").config();
 
+const http = require("node:http");
+const crypto = require("node:crypto");
+
 const {
   ActionRowBuilder,
   ButtonBuilder,
@@ -681,6 +684,78 @@ client.on(Events.ShardResume, (replayedEvents, shardId) => {
 process.on("unhandledRejection", (reason) => {
   console.error("[UNHANDLED REJECTION]", reason?.stack || reason);
 });
+
+
+const KILL_LOG_CHANNEL_ID = "1581135060281721013";
+const KILL_LOG_SECRET = process.env.ROBLOX_KILL_LOG_SECRET;
+
+function safeKillLogText(value, maxLength = 80) {
+  return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, maxLength);
+}
+function sendJson(res, status, body) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(JSON.stringify(body));
+}
+
+const killLogServer = http.createServer(async (req, res) => {
+  if (req.method === "GET" && req.url === "/health") return sendJson(res, 200, { ok: true, service: "metropole-kill-logs" });
+  if (req.method !== "POST" || req.url !== "/api/roblox/kill") return sendJson(res, 404, { ok: false, error: "not_found" });
+  if (!KILL_LOG_SECRET) return sendJson(res, 503, { ok: false, error: "kill_logs_not_configured" });
+
+  const expected = Buffer.from("Bearer " + KILL_LOG_SECRET);
+  const received = Buffer.from(req.headers.authorization || "");
+  if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) {
+    return sendJson(res, 401, { ok: false, error: "unauthorized" });
+  }
+
+  let raw = "";
+  try {
+    for await (const chunk of req) {
+      raw += chunk.toString("utf8");
+      if (raw.length > 8192) {
+        req.destroy();
+        return;
+      }
+    }
+    const data = JSON.parse(raw);
+    const killerName = safeKillLogText(data.killerName, 32);
+    const victimName = safeKillLogText(data.victimName, 32);
+    const killerUserId = String(data.killerUserId ?? "");
+    const victimUserId = String(data.victimUserId ?? "");
+    const placeId = String(data.placeId ?? "");
+    if (!victimName || !/^\d{1,20}$/.test(victimUserId) ||
+        (killerUserId && !/^\d{1,20}$/.test(killerUserId)) ||
+        (placeId && !/^\d{1,20}$/.test(placeId))) {
+      return sendJson(res, 400, { ok: false, error: "invalid_payload" });
+    }
+    if (!client.isReady()) return sendJson(res, 503, { ok: false, error: "discord_not_ready" });
+
+    const channel = await client.channels.fetch(KILL_LOG_CHANNEL_ID);
+    if (!channel || !channel.isTextBased() || !channel.isSendable()) {
+      console.error("[KILL LOGS] Canal indisponível:", KILL_LOG_CHANNEL_ID);
+      return sendJson(res, 503, { ok: false, error: "discord_channel_unavailable" });
+    }
+    const embed = new EmbedBuilder()
+      .setColor(0xD93636)
+      .setTitle("REGISTRO DE ELIMINAÇÃO")
+      .addFields(
+        { name: "QUEM ELIMINOU", value: killerName ? "**" + killerName + "**\nID Roblox: " + (killerUserId || "não identificado") : "**Ambiente / não identificado**", inline: true },
+        { name: "QUEM FOI ELIMINADO", value: "**" + victimName + "**\nID Roblox: " + victimUserId, inline: true },
+        { name: "EXPERIÊNCIA", value: placeId || "Não informado", inline: true }
+      )
+      .setFooter({ text: "Metrópole Roleplay • Kill Logs" })
+      .setTimestamp(new Date());
+    await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+    console.log("[KILL LOGS] Registro enviado:", { killerUserId, victimUserId, placeId });
+    return sendJson(res, 200, { ok: true });
+  } catch (error) {
+    console.error("[KILL LOGS] Erro:", error?.message || error);
+    if (!res.headersSent) return sendJson(res, 400, { ok: false, error: "invalid_request" });
+  }
+});
+
+const HTTP_PORT = Number(process.env.PORT || 3000);
+killLogServer.listen(HTTP_PORT, "0.0.0.0", () => console.log("[KILL LOGS] API ativa na porta", HTTP_PORT));
 
 client.login(TOKEN).catch((error) => {
   console.error("[DISCORD LOGIN ERROR]", error?.stack || error);
