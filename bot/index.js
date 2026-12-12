@@ -698,8 +698,21 @@ function sendJson(res, status, body) {
 }
 
 const killLogServer = http.createServer(async (req, res) => {
-  if (req.method === "GET" && req.url === "/health") return sendJson(res, 200, { ok: true, service: "metropole-kill-logs" });
-  if (req.method !== "POST" || req.url !== "/api/roblox/kill") return sendJson(res, 404, { ok: false, error: "not_found" });
+  // O proxy da hospedagem pode acrescentar barra final ou query string.
+  let pathname = "/";
+  try {
+    pathname = new URL(req.url || "/", "http://localhost").pathname.replace(/\\/+$/, "") || "/";
+  } catch {
+    return sendJson(res, 400, { ok: false, error: "invalid_url" });
+  }
+
+  if ((req.method === "GET" || req.method === "HEAD") && pathname === "/health") {
+    return sendJson(res, 200, { ok: true, service: "metropole-kill-logs" });
+  }
+  if (req.method !== "POST" || pathname !== "/api/roblox/kill") {
+    console.warn("[KILL LOGS] Rota não encontrada:", req.method, pathname);
+    return sendJson(res, 404, { ok: false, error: "not_found", method: req.method, path: pathname });
+  }
   if (!KILL_LOG_SECRET) return sendJson(res, 503, { ok: false, error: "kill_logs_not_configured" });
 
   const expected = Buffer.from(KILL_LOG_SECRET);
