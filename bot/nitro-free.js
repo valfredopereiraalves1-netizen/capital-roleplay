@@ -57,6 +57,7 @@ function panelComponents() {
   return [new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("nitro:join").setLabel("PARTICIPAR").setEmoji("🎁").setStyle(ButtonStyle.Success),
     new ButtonBuilder().setCustomId("nitro:progress").setLabel("MEU PROGRESSO").setEmoji("📊").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId("nitro:participants").setLabel("VER PARTICIPANTES").setEmoji("👥").setStyle(ButtonStyle.Secondary),
   )];
 }
 function rounded(ctx, x, y, w, h, r, fill, stroke) {
@@ -145,6 +146,60 @@ async function createProgressImage(guild, userId) {
   }
   return canvas.toBuffer("image/png");
 }
+async function createParticipantsImage(guild) {
+  const w = 1200, h = 820, canvas = createCanvas(w, h), ctx = canvas.getContext("2d");
+  drawBackground(ctx, w, h);
+  rounded(ctx, 48, 42, 1104, 736, 30, "rgba(3,13,25,.67)", "rgba(74,180,235,.45)");
+  ctx.font = "bold 22px Arial"; ctx.fillStyle = "#70d4ff";
+  ctx.fillText("METRÓPOLE ROLEPLAY  /  NITRO FREE", 88, 98);
+  ctx.font = "bold 52px Arial"; ctx.fillStyle = "#fff";
+  ctx.fillText("QUEM ESTÁ CONVIDANDO", 88, 165);
+  ctx.font = "20px Arial"; ctx.fillStyle = "#b8d8e9";
+  ctx.fillText("Participantes do evento e progresso individual rumo aos 10 convites", 90, 205);
+
+  const list = Object.keys(store.participants).map(userId => ({
+    userId, count: progress(userId).count, percent: progress(userId).percent,
+    completed: progress(userId).count >= GOAL
+  })).sort((a, b) => b.count - a.count || a.userId.localeCompare(b.userId)).slice(0, 12);
+
+  if (!list.length) {
+    ctx.font = "24px Arial"; ctx.fillStyle = "#d3e8f4"; ctx.textAlign = "center";
+    ctx.fillText("Ainda não há participantes. Clique em PARTICIPAR para começar!", w / 2, 420);
+    ctx.textAlign = "left";
+  } else {
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i], col = i < 6 ? 0 : 1, row = i % 6;
+      const x = 88 + col * 516, y = 240 + row * 82;
+      const member = await guild.members.fetch(item.userId).catch(() => null);
+      const name = member?.displayName || "Participante";
+      let avatar = null;
+      if (member) try {
+        avatar = await loadImage(member.user.displayAvatarURL({ extension: "png", size: 128 }));
+      } catch {}
+      rounded(ctx, x, y, 488, 70, 15, "rgba(17,55,80,.78)", "rgba(70,164,210,.35)");
+      ctx.save(); ctx.beginPath(); ctx.arc(x + 35, y + 35, 23, 0, Math.PI * 2); ctx.clip();
+      if (avatar) ctx.drawImage(avatar, x + 12, y + 12, 46, 46);
+      else { ctx.fillStyle = "#24516e"; ctx.fillRect(x + 12, y + 12, 46, 46); }
+      ctx.restore();
+      ctx.font = "bold 18px Arial"; ctx.fillStyle = "#f1f8fc";
+      ctx.fillText(name.slice(0, 22), x + 72, y + 27);
+      ctx.font = "15px Arial"; ctx.fillStyle = "#a9cde1";
+      ctx.fillText(item.completed ? "META COMPLETA" : item.count + " de 10 convites", x + 72, y + 51);
+      rounded(ctx, x + 300, y + 28, 130, 12, 6, "#183b53");
+      if (item.percent > 0) {
+        const bar = ctx.createLinearGradient(x + 300, 0, x + 430, 0);
+        bar.addColorStop(0, "#168bd0"); bar.addColorStop(1, "#6ce1ff");
+        rounded(ctx, x + 300, y + 28, 130 * item.percent / 100, 12, 6, bar);
+      }
+      ctx.font = "bold 14px Arial"; ctx.fillStyle = "#e5f6ff"; ctx.textAlign = "right";
+      ctx.fillText(item.percent + "%", x + 454, y + 52); ctx.textAlign = "left";
+    }
+  }
+  ctx.font = "15px Arial"; ctx.fillStyle = "#89aabd";
+  ctx.fillText("Exibindo até 12 participantes • Ordenado por convites válidos", 90, 746);
+  return canvas.toBuffer("image/png");
+}
+
 async function refreshPanel(client) {
   if (!store.panel?.channelId || !store.panel?.messageId) return;
   try {
@@ -223,6 +278,13 @@ async function handleNitroFreeInteraction(interaction) {
     const image = await createProgressImage(interaction.guild, interaction.user.id);
     const attachment = new AttachmentBuilder(image, { name: "meu-progresso-nitro.png" });
     await interaction.editReply({ content: "Seu acompanhamento Nitro Free:", files: [attachment] });
+    return true;
+  }
+  if (action === "participants") {
+    await interaction.deferReply({ ephemeral: true });
+    const image = await createParticipantsImage(interaction.guild);
+    const attachment = new AttachmentBuilder(image, { name: "participantes-nitro-free.png" });
+    await interaction.editReply({ content: "Veja quem está participando e quantos convites válidos cada pessoa já conseguiu:", files: [attachment] });
     return true;
   }
   return false;
