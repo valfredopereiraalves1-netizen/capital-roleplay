@@ -701,7 +701,7 @@ const killLogServer = http.createServer(async (req, res) => {
   // O proxy da hospedagem pode acrescentar barra final ou query string.
   let pathname = "/";
   try {
-    pathname = new URL(req.url || "/", "http://localhost").pathname.replace(/\\/+$/, "") || "/";
+    pathname = new URL(req.url || "/", "http://localhost").pathname.replace(/\/+$/, "") || "/";
   } catch {
     return sendJson(res, 400, { ok: false, error: "invalid_url" });
   }
