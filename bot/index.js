@@ -754,7 +754,7 @@ const killLogServer = http.createServer(async (req, res) => {
   }
 });
 
-const HTTP_PORT = Number(process.env.PORT || 3000);
+const HTTP_PORT = Number(process.env.SERVER_PORT || process.env.PORT || 3000);
 killLogServer.listen(HTTP_PORT, "0.0.0.0", () => console.log("[KILL LOGS] API ativa na porta", HTTP_PORT));
 
 client.login(TOKEN).catch((error) => {
