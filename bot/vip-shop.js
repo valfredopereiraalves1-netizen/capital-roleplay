@@ -188,6 +188,7 @@ async function handleShopInteraction(interaction) {
     const channel = await interaction.guild.channels.create({
       name: "vip-" + interaction.user.username.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 16),
       type: ChannelType.GuildText,
+      parent: "1581704284284919920",
       topic: "ticket-owner:" + interaction.user.id + ";ticket-type:vip;vip-role:" + vip.id,
       permissionOverwrites: overwrites,
       reason: "Compra de " + vip.name + " solicitada por " + interaction.user.tag,
