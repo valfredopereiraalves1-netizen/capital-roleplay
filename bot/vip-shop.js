@@ -152,6 +152,30 @@ async function findOpenVipTicket(guild, userId) {
     c.topic?.split(";").includes("ticket-type:vip")) || null;
 }
 async function handleShopInteraction(interaction) {
+  if (interaction.isChatInputCommand() && interaction.commandName === "pagamento") {
+    if (!isStaff(interaction)) {
+      await interaction.reply({ content: "Somente a equipe pode publicar o painel de pagamento.", ephemeral: true });
+      return true;
+    }
+    const embed = new EmbedBuilder()
+      .setColor(0x2776b8)
+      .setTitle("💳 FORMAS DE PAGAMENTO | METRÓPOLE")
+      .setDescription("Consulte abaixo os valores e os dados de pagamento de cada VIP. Toque no botão do VIP desejado para ver o QR Code PIX e a chave. Após pagar, abra um ticket na loja e envie o comprovante. A equipe fará a conferência manual.")
+      .setFooter({ text: "Metrópole Roleplay • Pagamentos oficiais" });
+    const rows = [];
+    for (let start = 0; start < VIPS.length; start += 5) {
+      const row = new ActionRowBuilder();
+      VIPS.slice(start, start + 5).forEach(vip => row.addComponents(
+        new ButtonBuilder().setCustomId("vip:publicpayment:" + vip.id)
+          .setLabel(vip.name.slice(0, 40) + " • R$ " + vip.price)
+          .setStyle(ButtonStyle.Primary)
+      ));
+      rows.push(row);
+    }
+    await interaction.channel.send({ embeds: [embed], components: rows });
+    await interaction.reply({ content: "Painel de pagamento publicado neste canal.", ephemeral: true });
+    return true;
+  }
   if (!interaction.isButton() || !interaction.customId.startsWith("vip:")) return false;
   if (interaction.guildId !== GUILD_ID) {
     await interaction.reply({ content: "Esta loja não está configurada neste servidor.", ephemeral: true });
@@ -251,6 +275,33 @@ async function handleShopInteraction(interaction) {
       embeds: [embed, paymentEmbed], files, components: [...paymentRows, controls],
       allowedMentions: { users: [interaction.user.id], roles: SUPPORT_ROLE_ID ? [SUPPORT_ROLE_ID] : [] } });
     await interaction.editReply({ content: "Seu atendimento para **" + vip.name + "** foi criado: " + channel.toString() });
+    return true;
+  }
+  if (action === "publicpayment") {
+    const vip = VIPS.find(v => v.id === roleId);
+    if (!vip) {
+      await interaction.reply({ content: "Este VIP não está disponível.", ephemeral: true });
+      return true;
+    }
+    const pixPayload = makePixPayload(vip);
+    const paymentEmbed = new EmbedBuilder().setColor(0x2776b8)
+      .setTitle("💳 PAGAMENTO | " + vip.name)
+      .setDescription("**Produto:** " + vip.name + "\n**Total:** R$ " + vip.price.toFixed(2).replace(".", ",") +
+        (pixPayload
+          ? "\n**Recebedor:** " + process.env.PIX_RECEIVER_NAME.trim() + "\n**Cidade:** " + process.env.PIX_CITY.trim() +
+            "\n\nEscaneie o QR Code ou copie a chave PIX. Depois, abra um ticket na loja e envie o comprovante. A liberação é feita após conferência da equipe."
+          : "\n\n⚠️ **PIX ainda não configurado.** A equipe responsável precisa cadastrar as variáveis privadas de pagamento no Fadehost."));
+    const files = [];
+    const components = [];
+    if (pixPayload) {
+      const qrBuffer = await QRCode.toBuffer(pixPayload, { type: "png", width: 420, margin: 2, errorCorrectionLevel: "M" });
+      files.push(new AttachmentBuilder(qrBuffer, { name: "pix-qr.png" }));
+      paymentEmbed.setImage("attachment://pix-qr.png");
+      components.push(new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("vip:pixkey:" + vip.id).setLabel("Copiar chave PIX").setEmoji("📋").setStyle(ButtonStyle.Secondary)
+      ));
+    }
+    await interaction.reply({ embeds: [paymentEmbed], files, components, ephemeral: true });
     return true;
   }
   if (action === "payment") {
