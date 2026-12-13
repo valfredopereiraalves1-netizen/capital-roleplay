@@ -5,6 +5,7 @@ const {
   ChannelType, EmbedBuilder, Events, PermissionFlagsBits,
 } = require("discord.js");
 const { createCanvas } = require("@napi-rs/canvas");
+const QRCode = require("qrcode");
 
 const GUILD_ID = process.env.GUILD_ID || "1553568779282419764";
 const SHOP_CHANNEL_ID = "1581665324804083832";
@@ -40,6 +41,34 @@ function saveStore() {
   }).catch(e => console.error("[VIP SHOP] Erro ao salvar:", e.message));
   return writeQueue;
 }
+
+function emvField(id, value) {
+  const text = String(value);
+  return id + String(text.length).padStart(2, "0") + text;
+}
+function crc16(payload) {
+  let crc = 0xFFFF;
+  for (let i = 0; i < payload.length; i++) {
+    crc ^= payload.charCodeAt(i) << 8;
+    for (let bit = 0; bit < 8; bit++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+    crc &= 0xFFFF;
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+function makePixPayload(vip) {
+  const key = (process.env.PIX_KEY || "").trim();
+  const name = (process.env.PIX_RECEIVER_NAME || "").trim().slice(0, 25);
+  const city = (process.env.PIX_CITY || "").trim().slice(0, 15);
+  if (!key || !name || !city) return null;
+  const merchant = emvField("00", "br.gov.bcb.pix") + emvField("01", key);
+  const payload = emvField("00", "01") + emvField("26", merchant) +
+    emvField("52", "0000") + emvField("53", "986") +
+    emvField("54", vip.price.toFixed(2)) + emvField("58", "BR") +
+    emvField("59", name) + emvField("60", city) +
+    emvField("62", emvField("05", "***")) + "6304";
+  return payload + crc16(payload);
+}
+
 function rounded(ctx, x, y, w, h, r, fill, stroke) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
   ctx.fillStyle = fill; ctx.fill();
@@ -165,16 +194,44 @@ async function handleShopInteraction(interaction) {
     });
     const embed = new EmbedBuilder().setColor(vip.color.startsWith("#") ? parseInt(vip.color.slice(1), 16) : 0x2776b8)
       .setTitle("SOLICITAÇÃO DE COMPRA | " + vip.name)
-      .setDescription("Olá, " + interaction.user.toString() + "! Seu atendimento foi aberto.\n\n**VIP escolhido:** " + vip.name +
-        "\n**Valor:** R$ " + vip.price + ",00\n**Cargo:** <@&" + vip.id + ">\n\nAguarde a equipe para receber as instruções de pagamento. Após a confirmação, a equipe poderá liberar seu VIP pelo botão abaixo.")
+      .setDescription("Olá, " + interaction.user.toString() + "! Seu atendimento foi aberto.\\n\\n**VIP escolhido:** " + vip.name +
+        "\\n**Valor:** R$ " + vip.price + ",00\\n**Cargo:** <@&" + vip.id + ">\\n\\nConfira a área de pagamento abaixo. Depois de pagar, envie o comprovante neste ticket. A equipe verificará o pagamento antes de liberar o VIP.")
       .setFooter({ text: "Metrópole Roleplay • Atendimento de compras" });
+    const pixPayload = makePixPayload(vip);
+    const paymentEmbed = new EmbedBuilder().setColor(0x2776b8)
+      .setTitle("💳 ÁREA DE PAGAMENTO")
+      .setDescription("**Produto:** " + vip.name + "\\n**Total:** R$ " + vip.price.toFixed(2).replace(".", ",") +
+        (pixPayload ? "\\n**Recebedor:** " + process.env.PIX_RECEIVER_NAME.trim() + "\\n**Cidade:** " + process.env.PIX_CITY.trim() +
+          "\\n\\nEscaneie o QR Code ou toque em **Copiar chave PIX**. Após pagar, envie o comprovante aqui no ticket."
+          : "\\n\\n⚠️ **PIX ainda não configurado.** A equipe responsável precisa cadastrar PIX_KEY, PIX_RECEIVER_NAME e PIX_CITY nas variáveis privadas do Fadehost antes de receber pagamentos."));
+    const files = [];
+    if (pixPayload) {
+      const qrBuffer = await QRCode.toBuffer(pixPayload, { type: "png", width: 420, margin: 2, errorCorrectionLevel: "M" });
+      files.push(new AttachmentBuilder(qrBuffer, { name: "pix-qr.png" }));
+      paymentEmbed.setImage("attachment://pix-qr.png");
+    }
     const controls = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("vip:confirm:" + vip.id).setLabel("Aprovar pagamento").setEmoji("✅").setStyle(ButtonStyle.Success),
       new ButtonBuilder().setCustomId("vip:close").setLabel("Fechar atendimento").setEmoji("🔒").setStyle(ButtonStyle.Danger)
     );
+    const paymentRows = [];
+    if (pixPayload) paymentRows.push(new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("vip:pixkey:" + vip.id).setLabel("Copiar chave PIX").setEmoji("📋").setStyle(ButtonStyle.Secondary)
+    ));
     await channel.send({ content: (SUPPORT_ROLE_ID ? "<@&" + SUPPORT_ROLE_ID + "> " : "") + interaction.user.toString(),
-      embeds: [embed], components: [controls], allowedMentions: { users: [interaction.user.id], roles: SUPPORT_ROLE_ID ? [SUPPORT_ROLE_ID] : [] } });
+      embeds: [embed, paymentEmbed], files, components: [...paymentRows, controls],
+      allowedMentions: { users: [interaction.user.id], roles: SUPPORT_ROLE_ID ? [SUPPORT_ROLE_ID] : [] } });
     await interaction.editReply({ content: "Seu atendimento para **" + vip.name + "** foi criado: " + channel.toString() });
+    return true;
+  }
+  if (action === "pixkey") {
+    const vip = VIPS.find(v => v.id === roleId);
+    const key = (process.env.PIX_KEY || "").trim();
+    if (!vip || !key || !makePixPayload(vip)) {
+      await interaction.reply({ content: "A chave PIX ainda não está configurada. Avise a equipe.", ephemeral: true });
+      return true;
+    }
+    await interaction.reply({ content: "**Chave PIX para " + vip.name + ":**\\n\u0060" + key + "\u0060\\n**Valor:** R$ " + vip.price.toFixed(2).replace(".", ","), ephemeral: true });
     return true;
   }
   if (action === "confirm") {
