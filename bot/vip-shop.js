@@ -157,7 +157,7 @@ async function handleShopInteraction(interaction) {
     await interaction.reply({ content: "Esta loja não está configurada neste servidor.", ephemeral: true });
     return true;
   }
-  const [, action, roleId] = interaction.customId.split(":");
+  const [, action, roleId, ticketChannelId] = interaction.customId.split(":");
   if (action === "view") {
     const list = VIPS.map((vip, index) =>
       "**" + (index + 1) + ". " + vip.name + "** — R$ " + vip.price + ",00\nCargo: <@&" + vip.id + ">"
@@ -186,7 +186,17 @@ async function handleShopInteraction(interaction) {
     await interaction.deferReply({ ephemeral: true });
     const existing = await findOpenVipTicket(interaction.guild, interaction.user.id);
     if (existing) {
-      await interaction.editReply({ content: "Você já possui um atendimento de VIP aberto: " + existing.toString() + ". Finalize esse atendimento antes de abrir outro." });
+      const existingVipId = existing.topic?.match(/vip-role:(\\d+)/)?.[1];
+      const existingVip = VIPS.find(v => v.id === existingVipId);
+      const rows = existingVip ? [new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("vip:payment:" + existingVip.id + ":" + existing.id)
+          .setLabel("Pagamento").setEmoji("💳").setStyle(ButtonStyle.Success)
+      )] : [];
+      await interaction.editReply({
+        content: "Você já possui um atendimento de VIP aberto: " + existing.toString() +
+          ". Use o botão **Pagamento** para consultar a forma de pagamento desse atendimento.",
+        components: rows
+      });
       return true;
     }
     const role = await interaction.guild.roles.fetch(vip.id).catch(() => null);
@@ -235,6 +245,37 @@ async function handleShopInteraction(interaction) {
       embeds: [embed, paymentEmbed], files, components: [...paymentRows, controls],
       allowedMentions: { users: [interaction.user.id], roles: SUPPORT_ROLE_ID ? [SUPPORT_ROLE_ID] : [] } });
     await interaction.editReply({ content: "Seu atendimento para **" + vip.name + "** foi criado: " + channel.toString() });
+    return true;
+  }
+  if (action === "payment") {
+    const channel = await interaction.guild.channels.fetch(ticketChannelId).catch(() => null);
+    const ownerId = channel?.topic?.match(/ticket-owner:(\\d+)/)?.[1];
+    const ticketVipId = channel?.topic?.match(/vip-role:(\\d+)/)?.[1];
+    const vip = VIPS.find(v => v.id === roleId && v.id === ticketVipId);
+    if (!channel || channel.type !== ChannelType.GuildText || ownerId !== interaction.user.id ||
+        !channel.topic?.includes("ticket-type:vip") || !vip) {
+      await interaction.reply({ content: "Não consegui validar seu atendimento. Abra o ticket correspondente e tente novamente.", ephemeral: true });
+      return true;
+    }
+    const pixPayload = makePixPayload(vip);
+    const paymentEmbed = new EmbedBuilder().setColor(0x2776b8)
+      .setTitle("💳 PAGAMENTO | " + vip.name)
+      .setDescription("**Produto:** " + vip.name + "\\n**Total:** R$ " + vip.price.toFixed(2).replace(".", ",") +
+        (pixPayload
+          ? "\\n**Recebedor:** " + process.env.PIX_RECEIVER_NAME.trim() + "\\n**Cidade:** " + process.env.PIX_CITY.trim() +
+            "\\n\\nEscaneie o QR Code ou use o botão para copiar a chave PIX. Depois, envie o comprovante no ticket " + channel.toString() + "."
+          : "\\n\\n⚠️ **PIX ainda não configurado.** A equipe responsável precisa cadastrar as variáveis privadas de pagamento no Fadehost."));
+    const files = [];
+    const components = [];
+    if (pixPayload) {
+      const qrBuffer = await QRCode.toBuffer(pixPayload, { type: "png", width: 420, margin: 2, errorCorrectionLevel: "M" });
+      files.push(new AttachmentBuilder(qrBuffer, { name: "pix-qr.png" }));
+      paymentEmbed.setImage("attachment://pix-qr.png");
+      components.push(new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("vip:pixkey:" + vip.id).setLabel("Copiar chave PIX").setEmoji("📋").setStyle(ButtonStyle.Secondary)
+      ));
+    }
+    await interaction.reply({ embeds: [paymentEmbed], files, components, ephemeral: true });
     return true;
   }
   if (action === "pixkey") {
