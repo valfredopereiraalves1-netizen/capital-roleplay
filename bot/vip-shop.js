@@ -46,73 +46,43 @@ function rounded(ctx, x, y, w, h, r, fill, stroke) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
 }
 function createShopImage() {
-  const w = 1200, h = 1000, canvas = createCanvas(w, h), ctx = canvas.getContext("2d");
+  const w = 1200, h = 760, canvas = createCanvas(w, h), ctx = canvas.getContext("2d");
   const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, "#071321"); bg.addColorStop(.48, "#102b49"); bg.addColorStop(1, "#080f1c");
+  bg.addColorStop(0, "#061321"); bg.addColorStop(.52, "#12385d"); bg.addColorStop(1, "#07101d");
   ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-  // Luzes suaves e textura discreta para dar profundidade.
-  const glow = ctx.createRadialGradient(600, 120, 30, 600, 120, 620);
-  glow.addColorStop(0, "rgba(67,153,230,.25)"); glow.addColorStop(1, "rgba(67,153,230,0)");
+  const glow = ctx.createRadialGradient(600, 210, 20, 600, 210, 600);
+  glow.addColorStop(0, "rgba(75,165,245,.30)"); glow.addColorStop(1, "rgba(75,165,245,0)");
   ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
-  ctx.save(); ctx.globalAlpha = .10; ctx.strokeStyle = "#8fc8ff"; ctx.lineWidth = 1;
-  for (let x = -h; x < w + h; x += 34) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + h, h); ctx.stroke(); }
+  ctx.save(); ctx.globalAlpha = .09; ctx.strokeStyle = "#a8d6ff"; ctx.lineWidth = 1;
+  for (let x = -h; x < w + h; x += 38) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + h, h); ctx.stroke(); }
   ctx.restore();
-  rounded(ctx, 18, 18, w - 36, h - 36, 34, "rgba(3,10,20,.35)", "#527da8");
-  rounded(ctx, 42, 38, w - 84, h - 76, 28, "rgba(5,14,26,.72)", "rgba(164,205,245,.25)");
+  rounded(ctx, 20, 20, w - 40, h - 40, 34, "rgba(3,10,20,.35)", "#527da8");
+  rounded(ctx, 46, 46, w - 92, h - 92, 28, "rgba(5,14,26,.65)", "rgba(164,205,245,.25)");
   ctx.textAlign = "center";
-  ctx.font = "bold 22px Arial"; ctx.fillStyle = "#9dcfff";
-  ctx.fillText("METRÓPOLE ROLEPLAY  •  LOJA OFICIAL", w / 2, 91);
-  ctx.font = "bold 76px Arial"; ctx.fillStyle = "#ffffff";
-  ctx.fillText("ÁREA VIP", w / 2, 174);
-  ctx.font = "23px Arial"; ctx.fillStyle = "#c3d5e8";
-  ctx.fillText("Benefícios exclusivos para elevar sua experiência na cidade", w / 2, 216);
-  rounded(ctx, 420, 237, 360, 3, 2, "#d8b86a");
-  const left = 68, top = 275, gapX = 22, gapY = 20, cardW = 333, cardH = 190;
-  VIPS.forEach((vip, i) => {
-    const col = i % 3, row = Math.floor(i / 3);
-    const x = left + col * (cardW + gapX), y = top + row * (cardH + gapY);
-    // Sombra e cartão com acabamento premium.
-    rounded(ctx, x + 4, y + 7, cardW, cardH, 20, "rgba(0,0,0,.28)");
-    const card = ctx.createLinearGradient(x, y, x + cardW, y + cardH);
-    card.addColorStop(0, "#172b42"); card.addColorStop(1, "#101d30");
-    rounded(ctx, x, y, cardW, cardH, 20, card, "rgba(145,190,232,.36)");
-    rounded(ctx, x + 17, y + 17, 5, cardH - 34, 3, vip.color);
-    ctx.textAlign = "left";
-    ctx.font = "bold 21px Arial"; ctx.fillStyle = vip.color;
-    ctx.fillText(vip.name, x + 39, y + 53, cardW - 58);
-    ctx.font = "bold 42px Arial"; ctx.fillStyle = "#ffffff";
-    ctx.fillText("R$ " + vip.price + ",00", x + 39, y + 112);
-    ctx.font = "bold 13px Arial"; ctx.fillStyle = "#9fb5cc";
-    ctx.fillText("BENEFÍCIO EXCLUSIVO", x + 39, y + 151);
-    rounded(ctx, x + cardW - 48, y + 24, 24, 24, 12, vip.color);
-    ctx.textAlign = "center"; ctx.font = "bold 13px Arial"; ctx.fillStyle = "#071321";
-    ctx.fillText(String(i + 1), x + cardW - 36, y + 41);
-  });
-  rounded(ctx, 245, 900, 710, 48, 16, "rgba(32,83,130,.45)", "rgba(145,190,232,.35)");
-  ctx.textAlign = "center"; ctx.font = "bold 17px Arial"; ctx.fillStyle = "#d7e8f8";
-  ctx.fillText("ESCOLHA SEU VIP NOS BOTÕES  •  PAGAMENTO VALIDADO PELA EQUIPE", w / 2, 930);
+  ctx.font = "bold 24px Arial"; ctx.fillStyle = "#a9d5ff";
+  ctx.fillText("METRÓPOLE ROLEPLAY  •  LOJA OFICIAL", w / 2, 150);
+  ctx.font = "bold 100px Arial"; ctx.fillStyle = "#ffffff";
+  ctx.fillText("ÁREA VIP", w / 2, 285);
+  rounded(ctx, 440, 320, 320, 4, 2, "#d8b86a");
+  ctx.font = "28px Arial"; ctx.fillStyle = "#d3e4f5";
+  ctx.fillText("Exclusividade, benefícios e vantagens", w / 2, 395);
+  ctx.fillText("para sua experiência na cidade.", w / 2, 438);
+  rounded(ctx, 330, 515, 540, 78, 22, "rgba(32,83,130,.48)", "rgba(160,205,245,.55)");
+  ctx.font = "bold 25px Arial"; ctx.fillStyle = "#ffffff";
+  ctx.fillText("💎  CLIQUE EM  VER VIPs  ABAIXO", w / 2, 563);
+  ctx.font = "18px Arial"; ctx.fillStyle = "#9fbad5";
+  ctx.fillText("Consulte opções e valores antes de abrir seu atendimento.", w / 2, 655);
   return canvas.toBuffer("image/png");
 }
 function shopButtons() {
-  const rows = [];
-  for (let start = 0; start < VIPS.length; start += 5) {
-    const row = new ActionRowBuilder();
-    VIPS.slice(start, start + 5).forEach(vip => row.addComponents(
-      new ButtonBuilder().setCustomId("vip:buy:" + vip.id)
-        .setLabel(vip.name.replace(" / ANO NOVO", "").replace(" / VICE PRESIDENTE", "").slice(0, 55) + " • R$ " + vip.price)
-        .setStyle(ButtonStyle.Primary)
-    ));
-    rows.push(row);
-  }
-  rows.push(new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("vip:view").setLabel("Ver todos os VIPs").setEmoji("💎").setStyle(ButtonStyle.Secondary)
-  ));
-  return rows;
+  return [new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("vip:view").setLabel("Ver VIPs").setEmoji("💎").setStyle(ButtonStyle.Primary)
+  )];
 }
 function shopEmbed() {
   return new EmbedBuilder().setColor(0x2776b8)
     .setTitle("LOJA OFICIAL | METRÓPOLE")
-    .setDescription("Confira os VIPs na imagem e selecione o botão correspondente para abrir seu atendimento privado. A equipe confirmará o pagamento e liberará o cargo.")
+    .setDescription("Toque em **💎 Ver VIPs** para abrir o catálogo completo com opções, valores e botões de compra. Os detalhes ficam ocultos até você solicitar a visualização.")
     .setImage("attachment://loja-vips-metropole.png")
     .setFooter({ text: "Metrópole Roleplay • Compras oficiais" });
 }
@@ -155,9 +125,19 @@ async function handleShopInteraction(interaction) {
     const embed = new EmbedBuilder()
       .setColor(0x2776b8)
       .setTitle("💎 CATÁLOGO COMPLETO DE VIPs")
-      .setDescription(list)
-      .setFooter({ text: "Metrópole Roleplay • Selecione um VIP na mensagem da loja para comprar" });
-    await interaction.reply({ embeds: [embed], ephemeral: true });
+      .setDescription(list + "\n\n**Para comprar:** selecione um dos botões abaixo. O bot abrirá um atendimento privado.")
+      .setFooter({ text: "Metrópole Roleplay • Catálogo visível somente para você" });
+    const purchaseRows = [];
+    for (let start = 0; start < VIPS.length; start += 5) {
+      const row = new ActionRowBuilder();
+      VIPS.slice(start, start + 5).forEach(vip => row.addComponents(
+        new ButtonBuilder().setCustomId("vip:buy:" + vip.id)
+          .setLabel(vip.name.replace(" / ANO NOVO", "").replace(" / VICE PRESIDENTE", "").slice(0, 45) + " • R$ " + vip.price)
+          .setStyle(ButtonStyle.Primary)
+      ));
+      purchaseRows.push(row);
+    }
+    await interaction.reply({ embeds: [embed], components: purchaseRows, ephemeral: true });
     return true;
   }
   if (action === "buy") {
