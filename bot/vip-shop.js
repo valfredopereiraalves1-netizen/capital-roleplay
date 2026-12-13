@@ -167,7 +167,7 @@ async function handleShopInteraction(interaction) {
         emoji: "💳",
       })));
     await interaction.reply({
-      content: "**PUBLICAR PAGAMENTO | METRÓPOLE**\\nEscolha abaixo qual VIP deseja anunciar. Somente a equipe consegue usar esta seleção; o pagamento será publicado no canal atual.",
+      content: "**PUBLICAR PAGAMENTO | METRÓPOLE**\nEscolha abaixo qual VIP deseja anunciar. Somente a equipe consegue usar esta seleção; o pagamento será publicado no canal atual.",
       components: [new ActionRowBuilder().addComponents(menu)],
       ephemeral: true,
     });
@@ -188,11 +188,11 @@ async function handleShopInteraction(interaction) {
     const paymentEmbed = new EmbedBuilder()
       .setColor(vip.color.startsWith("#") ? parseInt(vip.color.slice(1), 16) : 0x2776b8)
       .setTitle("💳 PAGAMENTO DISPONÍVEL | " + vip.name)
-      .setDescription("**VIP:** " + vip.name + "\\n**Valor:** R$ " + vip.price.toFixed(2).replace(".", ",") +
+      .setDescription("**VIP:** " + vip.name + "\n**Valor:** R$ " + vip.price.toFixed(2).replace(".", ",") +
         (pixPayload
-          ? "\\n**Recebedor:** " + process.env.PIX_RECEIVER_NAME.trim() + "\\n**Cidade:** " + process.env.PIX_CITY.trim() +
-            "\\n\\nEscaneie o QR Code ou toque em **Copiar chave PIX**. Depois, abra um ticket na loja e envie o comprovante. A equipe conferirá o pagamento antes de liberar o cargo."
-          : "\\n\\n⚠️ **PIX ainda não configurado.** A equipe responsável precisa cadastrar PIX_KEY, PIX_RECEIVER_NAME e PIX_CITY nas variáveis privadas do Fadehost."));
+          ? "\n**Recebedor:** " + process.env.PIX_RECEIVER_NAME.trim() + "\n**Cidade:** " + process.env.PIX_CITY.trim() +
+            "\n\nEscaneie o QR Code ou toque em **Copiar chave PIX**. Depois, abra um ticket na loja e envie o comprovante. A equipe conferirá o pagamento antes de liberar o cargo."
+          : "\n\n⚠️ **PIX ainda não configurado.** A equipe responsável precisa cadastrar PIX_KEY, PIX_RECEIVER_NAME e PIX_CITY nas variáveis privadas do Fadehost."));
     const files = [];
     const components = [];
     if (pixPayload) {
