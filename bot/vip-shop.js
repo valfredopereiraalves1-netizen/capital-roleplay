@@ -207,16 +207,16 @@ async function handleShopInteraction(interaction) {
     });
     const embed = new EmbedBuilder().setColor(vip.color.startsWith("#") ? parseInt(vip.color.slice(1), 16) : 0x2776b8)
       .setTitle("SOLICITAÇÃO DE COMPRA | " + vip.name)
-      .setDescription("Olá, " + interaction.user.toString() + "! Seu atendimento foi aberto.\\n\\n**VIP escolhido:** " + vip.name +
-        "\\n**Valor:** R$ " + vip.price + ",00\\n**Cargo:** <@&" + vip.id + ">\\n\\nConfira a área de pagamento abaixo. Depois de pagar, envie o comprovante neste ticket. A equipe verificará o pagamento antes de liberar o VIP.")
+      .setDescription("Olá, " + interaction.user.toString() + "! Seu atendimento foi aberto.\n\n**VIP escolhido:** " + vip.name +
+        "\n**Valor:** R$ " + vip.price + ",00\n**Cargo:** <@&" + vip.id + ">\n\nConfira a área de pagamento abaixo. Depois de pagar, envie o comprovante neste ticket. A equipe verificará o pagamento antes de liberar o VIP.")
       .setFooter({ text: "Metrópole Roleplay • Atendimento de compras" });
     const pixPayload = makePixPayload(vip);
     const paymentEmbed = new EmbedBuilder().setColor(0x2776b8)
       .setTitle("💳 ÁREA DE PAGAMENTO")
-      .setDescription("**Produto:** " + vip.name + "\\n**Total:** R$ " + vip.price.toFixed(2).replace(".", ",") +
-        (pixPayload ? "\\n**Recebedor:** " + process.env.PIX_RECEIVER_NAME.trim() + "\\n**Cidade:** " + process.env.PIX_CITY.trim() +
-          "\\n\\nEscaneie o QR Code ou toque em **Copiar chave PIX**. Após pagar, envie o comprovante aqui no ticket."
-          : "\\n\\n⚠️ **PIX ainda não configurado.** A equipe responsável precisa cadastrar PIX_KEY, PIX_RECEIVER_NAME e PIX_CITY nas variáveis privadas do Fadehost antes de receber pagamentos."));
+      .setDescription("**Produto:** " + vip.name + "\n**Total:** R$ " + vip.price.toFixed(2).replace(".", ",") +
+        (pixPayload ? "\n**Recebedor:** " + process.env.PIX_RECEIVER_NAME.trim() + "\n**Cidade:** " + process.env.PIX_CITY.trim() +
+          "\n\nEscaneie o QR Code ou toque em **Copiar chave PIX**. Após pagar, envie o comprovante aqui no ticket."
+          : "\n\n⚠️ **PIX ainda não configurado.** A equipe responsável precisa cadastrar PIX_KEY, PIX_RECEIVER_NAME e PIX_CITY nas variáveis privadas do Fadehost antes de receber pagamentos."));
     const files = [];
     if (pixPayload) {
       const qrBuffer = await QRCode.toBuffer(pixPayload, { type: "png", width: 420, margin: 2, errorCorrectionLevel: "M" });
@@ -244,7 +244,7 @@ async function handleShopInteraction(interaction) {
       await interaction.reply({ content: "A chave PIX ainda não está configurada. Avise a equipe.", ephemeral: true });
       return true;
     }
-    await interaction.reply({ content: "**Chave PIX para " + vip.name + ":**\\n\u0060" + key + "\u0060\\n**Valor:** R$ " + vip.price.toFixed(2).replace(".", ","), ephemeral: true });
+    await interaction.reply({ content: "**Chave PIX para " + vip.name + ":**\n\u0060" + key + "\u0060\n**Valor:** R$ " + vip.price.toFixed(2).replace(".", ","), ephemeral: true });
     return true;
   }
   if (action === "confirm") {
