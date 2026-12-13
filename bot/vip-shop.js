@@ -5,7 +5,19 @@ const {
   ChannelType, EmbedBuilder, Events, PermissionFlagsBits,
 } = require("discord.js");
 const { createCanvas } = require("@napi-rs/canvas");
-const QRCode = require("qrcode");
+let QRCode;
+try {
+  QRCode = require("qrcode");
+} catch (error) {
+  console.warn("[VIP SHOP] qrcode não encontrado. Tentando instalar no ambiente do bot...");
+  const { execFileSync } = require("node:child_process");
+  execFileSync("npm", ["install", "--no-save", "--no-audit", "--no-fund", "qrcode@1.5.4"], {
+    cwd: process.cwd(),
+    stdio: "inherit",
+    timeout: 120000,
+  });
+  QRCode = require("qrcode");
+}
 
 const GUILD_ID = process.env.GUILD_ID || "1553568779282419764";
 const SHOP_CHANNEL_ID = "1581665324804083832";
