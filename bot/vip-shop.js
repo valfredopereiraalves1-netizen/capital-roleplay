@@ -318,6 +318,10 @@ async function handleShopInteraction(interaction) {
     return true;
   }
   if (action === "publicpayment") {
+    if (!isStaff(interaction)) {
+      await interaction.reply({ content: "Somente a equipe pode escolher e publicar formas de pagamento. Peça à equipe para usar /pagamento.", ephemeral: true });
+      return true;
+    }
     const vip = VIPS.find(v => v.id === roleId);
     if (!vip) {
       await interaction.reply({ content: "Este VIP não está disponível.", ephemeral: true });
