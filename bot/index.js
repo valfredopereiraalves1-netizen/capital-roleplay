@@ -25,6 +25,7 @@ const {
 const { sorteioCommand, handleGiveawayInteraction } = require("./giveaways");
 const { rankingCommand, initRankingTracking, handleRankingInteraction } = require("./rankings");
 const { nitroFreeCommand, initNitroFree, handleNitroFreeInteraction } = require("./nitro-free");
+const { initVipShop, handleShopInteraction } = require("./vip-shop");
 
 const TOKEN = process.env.DISCORD_TOKEN || process.env.DISCORD_BOT_TOKEN || process.env.BOT_TOKEN;
 const GUILD_ID = process.env.GUILD_ID || "1553568779282419764";
@@ -127,6 +128,7 @@ if (!TOKEN) {
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildInvites] });
 initRankingTracking(client);
 initNitroFree(client);
+initVipShop(client);
 
 const ticketTypes = [
   { id: "suporte", label: "Suporte geral", emoji: "🛠️" },
@@ -343,6 +345,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (await handleGiveawayInteraction(interaction)) return;
     if (await handleRankingInteraction(interaction)) return;
     if (await handleNitroFreeInteraction(interaction)) return;
+    if (await handleShopInteraction(interaction)) return;
 
     if (interaction.isChatInputCommand() && interaction.commandName === "painel-desenvolvimento") {
       if (interaction.channelId !== DEVELOPMENT_CHANNEL_ID ||
