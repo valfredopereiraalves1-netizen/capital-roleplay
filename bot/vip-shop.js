@@ -186,16 +186,22 @@ async function handleShopInteraction(interaction) {
     await interaction.deferReply({ ephemeral: true });
     const existing = await findOpenVipTicket(interaction.guild, interaction.user.id);
     if (existing) {
-      const existingVipId = existing.topic?.match(/vip-role:(\\d+)/)?.[1];
+      const existingVipId = existing.topic?.match(/vip-role:(\d+)/)?.[1];
       const existingVip = VIPS.find(v => v.id === existingVipId);
-      const rows = existingVip ? [new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("vip:payment:" + existingVip.id + ":" + existing.id)
-          .setLabel("Pagamento").setEmoji("💳").setStyle(ButtonStyle.Success)
-      )] : [];
+      if (existingVip) {
+        const paymentButton = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setCustomId("vip:payment:" + existingVip.id + ":" + existing.id)
+            .setLabel("Pagamento").setEmoji("💳").setStyle(ButtonStyle.Success)
+        );
+        await existing.send({
+          content: "💳 **Consulte aqui a forma de pagamento do seu VIP:**",
+          components: [paymentButton],
+          allowedMentions: { parse: [] }
+        });
+      }
       await interaction.editReply({
         content: "Você já possui um atendimento de VIP aberto: " + existing.toString() +
-          ". Use o botão **Pagamento** para consultar a forma de pagamento desse atendimento.",
-        components: rows
+          ". Adicionei o botão **Pagamento** dentro do próprio ticket.",
       });
       return true;
     }
@@ -249,8 +255,8 @@ async function handleShopInteraction(interaction) {
   }
   if (action === "payment") {
     const channel = await interaction.guild.channels.fetch(ticketChannelId).catch(() => null);
-    const ownerId = channel?.topic?.match(/ticket-owner:(\\d+)/)?.[1];
-    const ticketVipId = channel?.topic?.match(/vip-role:(\\d+)/)?.[1];
+    const ownerId = channel?.topic?.match(/ticket-owner:(\d+)/)?.[1];
+    const ticketVipId = channel?.topic?.match(/vip-role:(\d+)/)?.[1];
     const vip = VIPS.find(v => v.id === roleId && v.id === ticketVipId);
     if (!channel || channel.type !== ChannelType.GuildText || ownerId !== interaction.user.id ||
         !channel.topic?.includes("ticket-type:vip") || !vip) {
@@ -260,11 +266,11 @@ async function handleShopInteraction(interaction) {
     const pixPayload = makePixPayload(vip);
     const paymentEmbed = new EmbedBuilder().setColor(0x2776b8)
       .setTitle("💳 PAGAMENTO | " + vip.name)
-      .setDescription("**Produto:** " + vip.name + "\\n**Total:** R$ " + vip.price.toFixed(2).replace(".", ",") +
+      .setDescription("**Produto:** " + vip.name + "\n**Total:** R$ " + vip.price.toFixed(2).replace(".", ",") +
         (pixPayload
-          ? "\\n**Recebedor:** " + process.env.PIX_RECEIVER_NAME.trim() + "\\n**Cidade:** " + process.env.PIX_CITY.trim() +
-            "\\n\\nEscaneie o QR Code ou use o botão para copiar a chave PIX. Depois, envie o comprovante no ticket " + channel.toString() + "."
-          : "\\n\\n⚠️ **PIX ainda não configurado.** A equipe responsável precisa cadastrar as variáveis privadas de pagamento no Fadehost."));
+          ? "\n**Recebedor:** " + process.env.PIX_RECEIVER_NAME.trim() + "\n**Cidade:** " + process.env.PIX_CITY.trim() +
+            "\n\nEscaneie o QR Code ou use o botão para copiar a chave PIX. Depois, envie o comprovante no ticket " + channel.toString() + "."
+          : "\n\n⚠️ **PIX ainda não configurado.** A equipe responsável precisa cadastrar as variáveis privadas de pagamento no Fadehost."));
     const files = [];
     const components = [];
     if (pixPayload) {
