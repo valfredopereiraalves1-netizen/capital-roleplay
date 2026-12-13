@@ -142,6 +142,10 @@ const panelCommand = new SlashCommandBuilder()
   .setDescription("Publica o painel geral de atendimento.")
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
 
+const paymentCommand = new SlashCommandBuilder()
+  .setName("pagamento")
+  .setDescription("Publica o painel para os membros consultarem as formas de pagamento dos VIPs.");
+
 const purchasesCommand = new SlashCommandBuilder()
   .setName("compras")
   .setDescription("Abre um atendimento privado para assuntos de compras.");
@@ -152,7 +156,7 @@ const developmentCommand = new SlashCommandBuilder()
 
 async function registerCommands() {
   const rest = new REST({ version: "10" }).setToken(TOKEN);
-  const body = [panelCommand.toJSON(), purchasesCommand.toJSON(), developmentCommand.toJSON(), sorteioCommand.toJSON(), rankingCommand.toJSON(), nitroFreeCommand.toJSON()];
+  const body = [panelCommand.toJSON(), paymentCommand.toJSON(), purchasesCommand.toJSON(), developmentCommand.toJSON(), sorteioCommand.toJSON(), rankingCommand.toJSON(), nitroFreeCommand.toJSON()];
   if (GUILD_ID) {
     await rest.put(Routes.applicationGuildCommands(client.application.id, GUILD_ID), { body });
     console.log("Comandos /painel-tickets, /compras e /painel-desenvolvimento registrados no servidor", GUILD_ID);
