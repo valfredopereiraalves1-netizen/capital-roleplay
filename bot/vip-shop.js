@@ -48,37 +48,49 @@ function rounded(ctx, x, y, w, h, r, fill, stroke) {
 function createShopImage() {
   const w = 1200, h = 1000, canvas = createCanvas(w, h), ctx = canvas.getContext("2d");
   const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, "#10131b"); bg.addColorStop(.52, "#1b1d28"); bg.addColorStop(1, "#10131b");
+  bg.addColorStop(0, "#071321"); bg.addColorStop(.48, "#102b49"); bg.addColorStop(1, "#080f1c");
   ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-  ctx.save(); ctx.globalAlpha = .08; ctx.strokeStyle = "#9db6d2"; ctx.lineWidth = 1;
-  for (let x = -h; x < w + h; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + h, h); ctx.stroke(); }
+  // Luzes suaves e textura discreta para dar profundidade.
+  const glow = ctx.createRadialGradient(600, 120, 30, 600, 120, 620);
+  glow.addColorStop(0, "rgba(67,153,230,.25)"); glow.addColorStop(1, "rgba(67,153,230,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+  ctx.save(); ctx.globalAlpha = .10; ctx.strokeStyle = "#8fc8ff"; ctx.lineWidth = 1;
+  for (let x = -h; x < w + h; x += 34) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + h, h); ctx.stroke(); }
   ctx.restore();
-  rounded(ctx, 3, 3, w - 6, h - 6, 28, "rgba(0,0,0,0)", "#3b4658");
-  rounded(ctx, 38, 32, w - 76, h - 64, 28, "rgba(7,10,17,.76)", "rgba(190,205,225,.22)");
+  rounded(ctx, 18, 18, w - 36, h - 36, 34, "rgba(3,10,20,.35)", "#527da8");
+  rounded(ctx, 42, 38, w - 84, h - 76, 28, "rgba(5,14,26,.72)", "rgba(164,205,245,.25)");
   ctx.textAlign = "center";
-  ctx.font = "bold 27px Arial"; ctx.fillStyle = "#9ebce5";
-  ctx.fillText("METRÓPOLE ROLEPLAY  /  LOJA OFICIAL", w / 2, 94);
-  ctx.font = "bold 72px Arial"; ctx.fillStyle = "#ffffff";
-  ctx.fillText("VIP STORE", w / 2, 177);
-  ctx.font = "22px Arial"; ctx.fillStyle = "#b8c2d2";
-  ctx.fillText("Escolha seu benefício e solicite sua compra pelos botões abaixo", w / 2, 220);
-  const left = 72, top = 270, gapX = 22, gapY = 22, cardW = 330, cardH = 190;
+  ctx.font = "bold 22px Arial"; ctx.fillStyle = "#9dcfff";
+  ctx.fillText("METRÓPOLE ROLEPLAY  •  LOJA OFICIAL", w / 2, 91);
+  ctx.font = "bold 76px Arial"; ctx.fillStyle = "#ffffff";
+  ctx.fillText("ÁREA VIP", w / 2, 174);
+  ctx.font = "23px Arial"; ctx.fillStyle = "#c3d5e8";
+  ctx.fillText("Benefícios exclusivos para elevar sua experiência na cidade", w / 2, 216);
+  rounded(ctx, 420, 237, 360, 3, 2, "#d8b86a");
+  const left = 68, top = 275, gapX = 22, gapY = 20, cardW = 333, cardH = 190;
   VIPS.forEach((vip, i) => {
     const col = i % 3, row = Math.floor(i / 3);
     const x = left + col * (cardW + gapX), y = top + row * (cardH + gapY);
-    rounded(ctx, x, y, cardW, cardH, 22, "#202532", vip.color);
-    rounded(ctx, x + 18, y + 18, 5, cardH - 36, 3, vip.color);
+    // Sombra e cartão com acabamento premium.
+    rounded(ctx, x + 4, y + 7, cardW, cardH, 20, "rgba(0,0,0,.28)");
+    const card = ctx.createLinearGradient(x, y, x + cardW, y + cardH);
+    card.addColorStop(0, "#172b42"); card.addColorStop(1, "#101d30");
+    rounded(ctx, x, y, cardW, cardH, 20, card, "rgba(145,190,232,.36)");
+    rounded(ctx, x + 17, y + 17, 5, cardH - 34, 3, vip.color);
     ctx.textAlign = "left";
-    ctx.font = "bold 23px Arial"; ctx.fillStyle = vip.color;
-    ctx.fillText(vip.name, x + 40, y + 62, cardW - 58);
-    ctx.font = "bold 43px Arial"; ctx.fillStyle = "#ffffff";
-    ctx.fillText("R$ " + vip.price + ",00", x + 40, y + 125);
-    ctx.font = "16px Arial"; ctx.fillStyle = "#aeb8c8";
-    ctx.fillText("AQUISIÇÃO PELO ATENDIMENTO", x + 40, y + 158);
+    ctx.font = "bold 21px Arial"; ctx.fillStyle = vip.color;
+    ctx.fillText(vip.name, x + 39, y + 53, cardW - 58);
+    ctx.font = "bold 42px Arial"; ctx.fillStyle = "#ffffff";
+    ctx.fillText("R$ " + vip.price + ",00", x + 39, y + 112);
+    ctx.font = "bold 13px Arial"; ctx.fillStyle = "#9fb5cc";
+    ctx.fillText("BENEFÍCIO EXCLUSIVO", x + 39, y + 151);
+    rounded(ctx, x + cardW - 48, y + 24, 24, 24, 12, vip.color);
+    ctx.textAlign = "center"; ctx.font = "bold 13px Arial"; ctx.fillStyle = "#071321";
+    ctx.fillText(String(i + 1), x + cardW - 36, y + 41);
   });
-  ctx.textAlign = "center";
-  ctx.font = "bold 18px Arial"; ctx.fillStyle = "#a9b8cc";
-  ctx.fillText("METRÓPOLE ROLEPLAY  •  LOJA OFICIAL", w / 2, 948);
+  rounded(ctx, 245, 900, 710, 48, 16, "rgba(32,83,130,.45)", "rgba(145,190,232,.35)");
+  ctx.textAlign = "center"; ctx.font = "bold 17px Arial"; ctx.fillStyle = "#d7e8f8";
+  ctx.fillText("ESCOLHA SEU VIP NOS BOTÕES  •  PAGAMENTO VALIDADO PELA EQUIPE", w / 2, 930);
   return canvas.toBuffer("image/png");
 }
 function shopButtons() {
@@ -87,11 +99,14 @@ function shopButtons() {
     const row = new ActionRowBuilder();
     VIPS.slice(start, start + 5).forEach(vip => row.addComponents(
       new ButtonBuilder().setCustomId("vip:buy:" + vip.id)
-        .setLabel(vip.name.replace(" / ANO NOVO", "").replace(" / VICE PRESIDENTE", "").slice(0, 80) + " • R$ " + vip.price)
+        .setLabel(vip.name.replace(" / ANO NOVO", "").replace(" / VICE PRESIDENTE", "").slice(0, 55) + " • R$ " + vip.price)
         .setStyle(ButtonStyle.Primary)
     ));
     rows.push(row);
   }
+  rows.push(new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("vip:view").setLabel("Ver todos os VIPs").setEmoji("💎").setStyle(ButtonStyle.Secondary)
+  ));
   return rows;
 }
 function shopEmbed() {
@@ -133,6 +148,18 @@ async function handleShopInteraction(interaction) {
     return true;
   }
   const [, action, roleId] = interaction.customId.split(":");
+  if (action === "view") {
+    const list = VIPS.map((vip, index) =>
+      "**" + (index + 1) + ". " + vip.name + "** — R$ " + vip.price + ",00\nCargo: <@&" + vip.id + ">"
+    ).join("\n\n");
+    const embed = new EmbedBuilder()
+      .setColor(0x2776b8)
+      .setTitle("💎 CATÁLOGO COMPLETO DE VIPs")
+      .setDescription(list)
+      .setFooter({ text: "Metrópole Roleplay • Selecione um VIP na mensagem da loja para comprar" });
+    await interaction.reply({ embeds: [embed], ephemeral: true });
+    return true;
+  }
   if (action === "buy") {
     const vip = VIPS.find(v => v.id === roleId);
     if (!vip) { await interaction.reply({ content: "Este VIP não está disponível.", ephemeral: true }); return true; }
