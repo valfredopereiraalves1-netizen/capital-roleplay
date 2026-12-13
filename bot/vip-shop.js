@@ -163,7 +163,7 @@ async function handleShopInteraction(interaction) {
         "\n**Valor:** R$ " + vip.price + ",00\n**Cargo:** <@&" + vip.id + ">\n\nAguarde a equipe para receber as instruções de pagamento. Após a confirmação, a equipe poderá liberar seu VIP pelo botão abaixo.")
       .setFooter({ text: "Metrópole Roleplay • Atendimento de compras" });
     const controls = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("vip:confirm:" + vip.id).setLabel("Confirmar pagamento e entregar VIP").setEmoji("✅").setStyle(ButtonStyle.Success),
+      new ButtonBuilder().setCustomId("vip:confirm:" + vip.id).setLabel("Aprovar pagamento").setEmoji("✅").setStyle(ButtonStyle.Success),
       new ButtonBuilder().setCustomId("vip:close").setLabel("Fechar atendimento").setEmoji("🔒").setStyle(ButtonStyle.Danger)
     );
     await channel.send({ content: (SUPPORT_ROLE_ID ? "<@&" + SUPPORT_ROLE_ID + "> " : "") + interaction.user.toString(),
@@ -194,9 +194,21 @@ async function handleShopInteraction(interaction) {
       await interaction.editReply({ content: "Não foi possível entregar o VIP: confira a permissão Gerenciar cargos e deixe o cargo do bot acima do cargo VIP na hierarquia." });
       return true;
     }
-    await member.roles.add(role, "Pagamento de " + vip.name + " confirmado por " + interaction.user.tag);
-    await interaction.channel.send({ content: "✅ Pagamento confirmado pela equipe. O cargo <@&" + vip.id + "> foi entregue a <@" + ownerId + ">.", allowedMentions: { users: [ownerId], roles: [vip.id] } });
-    await interaction.editReply({ content: "VIP entregue com sucesso a <@" + ownerId + ">." });
+    if (member.roles.cache.has(role.id)) {
+      await interaction.editReply({ content: "Este membro já possui o cargo <@&" + vip.id + ">. Não foi feita uma segunda liberação." });
+      return true;
+    }
+    await member.roles.add(role, "Pagamento de " + vip.name + " aprovado por " + interaction.user.tag);
+    const approvedRow = new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("vip:confirm:" + vip.id).setLabel("Pagamento aprovado").setEmoji("✅").setStyle(ButtonStyle.Success).setDisabled(true),
+      new ButtonBuilder().setCustomId("vip:close").setLabel("Fechar atendimento").setEmoji("🔒").setStyle(ButtonStyle.Danger)
+    );
+    await interaction.message.edit({ components: [approvedRow] });
+    await interaction.channel.send({
+      content: "✅ **Pagamento aprovado!**\nVIP: <@&" + vip.id + ">\nComprador: <@" + ownerId + ">\nAprovado por: <@" + interaction.user.id + ">",
+      allowedMentions: { users: [ownerId, interaction.user.id], roles: [vip.id] }
+    });
+    await interaction.editReply({ content: "Pagamento aprovado e cargo VIP entregue com sucesso a <@" + ownerId + ">." });
     return true;
   }
   if (action === "close") {
