@@ -83,13 +83,12 @@ function shopEmbed() {
   return new EmbedBuilder().setColor(0x2776b8)
     .setTitle("LOJA OFICIAL | METRÓPOLE")
     .setDescription("Toque em **💎 Ver VIPs** para abrir o catálogo completo com opções, valores e botões de compra. Os detalhes ficam ocultos até você solicitar a visualização.")
-    .setImage("attachment://loja-vips-metropole.png")
+    .setImage("https://cdn.discordapp.com/attachments/1581005007270969474/1581703211247734877/D89DF821-9EFF-490C-80B8-279F4A6826EC.gif")
     .setFooter({ text: "Metrópole Roleplay • Compras oficiais" });
 }
 async function publishShop(client, channel) {
-  const image = createShopImage();
   const payload = { embeds: [shopEmbed()], components: shopButtons(),
-    files: [new AttachmentBuilder(image, { name: "loja-vips-metropole.png" })], allowedMentions: { parse: [] } };
+    allowedMentions: { parse: [] } };
   let message = null;
   if (store.panel?.channelId === channel.id && store.panel?.messageId) {
     message = await channel.messages.fetch(store.panel.messageId).catch(() => null);
