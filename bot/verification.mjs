@@ -12,7 +12,7 @@ import {
 
 const required = ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "SESSION_SECRET"];
 const missing = required.filter((key) => !process.env[key]);
-const GUILD_ID = process.env.DISCORD_GUILD_ID || process.env.GUILD_ID;
+const GUILD_ID = process.env.DISCORD_GUILD_ID || process.env.GUILD_ID || "1553568779282419764";
 const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN || process.env.DISCORD_TOKEN || process.env.BOT_TOKEN;
 const BASE = String(process.env.BASE_URL || "").replace(/\/$/, "");
 const configurationMissing = [...missing, ...(!GUILD_ID ? ["DISCORD_GUILD_ID ou GUILD_ID"] : []),
