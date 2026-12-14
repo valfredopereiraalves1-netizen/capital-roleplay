@@ -307,7 +307,10 @@ async function handleShopInteraction(interaction) {
       new ButtonBuilder().setCustomId("vip:confirm:" + vip.id).setLabel("Aprovar pagamento").setEmoji("✅").setStyle(ButtonStyle.Success),
       new ButtonBuilder().setCustomId("vip:close").setLabel("Fechar atendimento").setEmoji("🔒").setStyle(ButtonStyle.Danger)
     );
-    const paymentRows = [];
+    const paymentRows = [new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("vip:payment:" + vip.id + ":" + channel.id)
+        .setLabel("Ver formas de pagamento").setEmoji("💳").setStyle(ButtonStyle.Primary)
+    )];
     if (pixPayload) paymentRows.push(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("vip:pixkey:" + vip.id).setLabel("Copiar chave PIX").setEmoji("📋").setStyle(ButtonStyle.Secondary)
     ));
