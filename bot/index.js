@@ -373,10 +373,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
       console.log("[INTERACTION] confirmada", interactionLabel);
       const embed = new EmbedBuilder()
         .setColor(0x1677d2)
-        .setTitle("Central de atendimento | METRÓPOLE")
-        .setDescription("Selecione abaixo o assunto do atendimento. Nossa equipe responderá assim que possível.")
         .setImage(TICKET_GIF_URL)
-        .setFooter({ text: "Metrópole Roleplay • Atendimento oficial" });
+        .setFooter({ text: "METRÓPOLE ROLEPLAY • CENTRAL DE ATENDIMENTO" });
 
       if (!interaction.channel || !interaction.channel.isTextBased()) {
         await interaction.editReply({ content: "Não consegui identificar um canal de texto para publicar o painel." });
@@ -384,8 +382,10 @@ client.on(Events.InteractionCreate, async (interaction) => {
       }
 
       await interaction.channel.send({
+        content: "# 🎫 CENTRAL DE ATENDIMENTO | METRÓPOLE\\n**Precisa de ajuda? Abra seu atendimento abaixo!**\\n\\n> Selecione a opção que corresponde ao que você precisa. Nossa equipe irá atendê-lo assim que possível.\\n\\n**📌 Escolha uma das opções abaixo para continuar:**",
         embeds: [embed],
         components: panelRows(),
+        allowedMentions: { parse: [] },
       });
       await interaction.editReply({ content: "Painel de atendimento publicado neste canal." });
       console.log("[INTERACTION] concluída", interactionLabel, Date.now() - startedAt + "ms");
