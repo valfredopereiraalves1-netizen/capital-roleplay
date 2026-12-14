@@ -126,6 +126,7 @@ if (!TOKEN) {
 }
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildInvites] });
+const verificationReady = import("./verification.mjs").then(({ initVerification }) => initVerification(client));
 initRankingTracking(client);
 initNitroFree(client);
 initVipShop(client);
@@ -156,7 +157,8 @@ const developmentCommand = new SlashCommandBuilder()
 
 async function registerCommands() {
   const rest = new REST({ version: "10" }).setToken(TOKEN);
-  const body = [panelCommand.toJSON(), paymentCommand.toJSON(), purchasesCommand.toJSON(), developmentCommand.toJSON(), sorteioCommand.toJSON(), rankingCommand.toJSON(), nitroFreeCommand.toJSON()];
+  const verification = await verificationReady;
+  const body = [panelCommand.toJSON(), paymentCommand.toJSON(), purchasesCommand.toJSON(), developmentCommand.toJSON(), sorteioCommand.toJSON(), rankingCommand.toJSON(), nitroFreeCommand.toJSON(), verification.command.toJSON()];
   if (GUILD_ID) {
     await rest.put(Routes.applicationGuildCommands(client.application.id, GUILD_ID), { body });
     console.log("Comandos /painel-tickets, /compras e /painel-desenvolvimento registrados no servidor", GUILD_ID);
@@ -716,6 +718,11 @@ const killLogServer = http.createServer(async (req, res) => {
     while (pathname.length > 1 && pathname.endsWith("/")) pathname = pathname.slice(0, -1);
   } catch {
     return sendJson(res, 400, { ok: false, error: "invalid_url" });
+  }
+
+  const verification = await verificationReady;
+  if (req.method === "GET" && verification.handles(pathname)) {
+    return verification.handle(req, res);
   }
 
   if ((req.method === "GET" || req.method === "HEAD") && pathname === "/health") {
