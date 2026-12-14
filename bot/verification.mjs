@@ -13,9 +13,11 @@ import {
 const required = ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "SESSION_SECRET"];
 const missing = required.filter((key) => !process.env[key]);
 const GUILD_ID = process.env.DISCORD_GUILD_ID || process.env.GUILD_ID;
+const BOT_TOKEN = BOT_TOKEN || process.env.DISCORD_TOKEN || process.env.BOT_TOKEN;
 const BASE = String(process.env.BASE_URL || "").replace(/\/$/, "");
 const configurationMissing = [...missing, ...(!GUILD_ID ? ["DISCORD_GUILD_ID ou GUILD_ID"] : []),
   ...(!BASE ? ["BASE_URL"] : []),
+  ...(!BOT_TOKEN ? ["DISCORD_BOT_TOKEN (ou DISCORD_TOKEN/BOT_TOKEN)"] : []),
   ...(BASE && !BASE.startsWith("https://") && !BASE.startsWith("http://localhost") ? ["BASE_URL HTTPS"] : [])];
 const redirect = BASE + "/auth/callback";
 const settingsPath = path.join(path.dirname(new URL(import.meta.url).pathname), "verification-settings.json");
@@ -129,7 +131,7 @@ export function initVerification(client) {
       const userId = user.data.id;
       const joined = await api("/guilds/" + GUILD_ID + "/members/" + userId, {
         method: "PUT",
-        headers: { Authorization: "Bot " + process.env.DISCORD_BOT_TOKEN, "Content-Type": "application/json" },
+        headers: { Authorization: "Bot " + BOT_TOKEN, "Content-Type": "application/json" },
         body: JSON.stringify({ access_token: access })
       });
       if (!joined.ok) throw new Error("O Discord não autorizou a entrada no servidor (HTTP " + joined.status + "). Verifique o bot e as permissões.");
@@ -137,7 +139,7 @@ export function initVerification(client) {
       let roleResult = "Não configurado";
       if (settings.roleId) {
         const role = await api("/guilds/" + GUILD_ID + "/members/" + userId + "/roles/" + settings.roleId, {
-          method: "PUT", headers: { Authorization: "Bot " + process.env.DISCORD_BOT_TOKEN }
+          method: "PUT", headers: { Authorization: "Bot " + BOT_TOKEN }
         });
         roleResult = role.ok ? "Entregue" : "Falhou; confira permissões e hierarquia do bot";
       }
