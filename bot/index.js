@@ -30,7 +30,7 @@ const { initVipShop, handleShopInteraction } = require("./vip-shop");
 const TOKEN = process.env.DISCORD_TOKEN || process.env.DISCORD_BOT_TOKEN || process.env.BOT_TOKEN;
 const GUILD_ID = process.env.GUILD_ID || "1553568779282419764";
 const SUPPORT_ROLE_ID = process.env.SUPPORT_ROLE_ID;
-const TICKET_GIF_URL = "https://cdn.discordapp.com/attachments/1571251205391523910/1580242577913942026/93F19115-B605-4611-BC58-9D52217E0809.gif?ex=6b1ac316&is=6b197196&hm=7c74910181db29b322532cdb8ffb80bc8204fe009111196f34034ce49e7151ea";
+const TICKET_GIF_URL = "https://cdn.discordapp.com/attachments/1571254102888026207/1581823255524806937/A8C6C547-1B23-4864-8246-9E0F24B4D2DB.gif";
 const TICKET_CATEGORY_NAME = "🎫・TICKETS";
 const WELCOME_CHANNEL_ID = "1571254628853743778";
 const WELCOME_GIF_URL = "https://cdn.discordapp.com/attachments/1571251205391523910/1580242577913942026/93F19115-B605-4611-BC58-9D52217E0809.gif?ex=6b1c1496&is=6b1ac316&hm=b54799cf0c3fb04945ba87b0895f989c357742e1d9b42d8630945622f0a2583b&";
@@ -375,6 +375,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         .setColor(0x1677d2)
         .setTitle("Central de atendimento | METRÓPOLE")
         .setDescription("Selecione abaixo o assunto do atendimento. Nossa equipe responderá assim que possível.")
+        .setImage(TICKET_GIF_URL)
         .setFooter({ text: "Metrópole Roleplay • Atendimento oficial" });
 
       if (!interaction.channel || !interaction.channel.isTextBased()) {
