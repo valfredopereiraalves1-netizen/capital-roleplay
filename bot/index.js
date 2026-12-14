@@ -382,7 +382,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       }
 
       await interaction.channel.send({
-        content: "# 🎫 CENTRAL DE ATENDIMENTO | METRÓPOLE\\n**Precisa de ajuda? Abra seu atendimento abaixo!**\\n\\n> Selecione a opção que corresponde ao que você precisa. Nossa equipe irá atendê-lo assim que possível.\\n\\n**📌 Escolha uma das opções abaixo para continuar:**",
+        content: "**🎫 CENTRAL DE ATENDIMENTO | METRÓPOLE**\n*Metrópole Roleplay*\n\nPrecisa de ajuda? Selecione abaixo o tipo de atendimento.\nNossa equipe responderá assim que possível.\n\n**Escolha uma opção para continuar:**",
         embeds: [embed],
         components: panelRows(),
         allowedMentions: { parse: [] },
