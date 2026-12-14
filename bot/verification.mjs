@@ -12,13 +12,11 @@ import {
 
 const required = ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "SESSION_SECRET"];
 const missing = required.filter((key) => !process.env[key]);
-if (missing.length) throw new Error("OAuth2 Metrópole: configure " + missing.join(", "));
 const GUILD_ID = process.env.DISCORD_GUILD_ID || process.env.GUILD_ID;
-if (!GUILD_ID) throw new Error("OAuth2 Metrópole: configure DISCORD_GUILD_ID ou GUILD_ID.");
 const BASE = String(process.env.BASE_URL || "").replace(/\/$/, "");
-if (!BASE.startsWith("https://") && !BASE.startsWith("http://localhost")) {
-  throw new Error("OAuth2 Metrópole: BASE_URL precisa ser HTTPS público (localhost apenas para testes).");
-}
+const configurationMissing = [...missing, ...(!GUILD_ID ? ["DISCORD_GUILD_ID ou GUILD_ID"] : []),
+  ...(!BASE ? ["BASE_URL"] : []),
+  ...(BASE && !BASE.startsWith("https://") && !BASE.startsWith("http://localhost") ? ["BASE_URL HTTPS"] : [])];
 const redirect = BASE + "/auth/callback";
 const settingsPath = path.join(path.dirname(new URL(import.meta.url).pathname), "verification-settings.json");
 const readSettings = () => {
@@ -79,6 +77,20 @@ function maskedIp(value) {
 }
 
 export function initVerification(client) {
+  if (configurationMissing.length) {
+    console.warn("[METROPOLE OAUTH2] Sistema aguardando configuração:", configurationMissing.join(", "));
+    client.on("interactionCreate", async (interaction) => {
+      if (interaction.isChatInputCommand() && interaction.commandName === "panel" &&
+          interaction.guildId === GUILD_ID) {
+        await interaction.reply({
+          content: "A verificação OAuth2 ainda não está configurada. Defina estas variáveis na hospedagem: " +
+            configurationMissing.join(", ") + ". Os demais sistemas do bot continuam funcionando.",
+          ephemeral: true
+        }).catch(() => {});
+      }
+    });
+    return { command, handles: () => false, handle: () => {} };
+  }
   app.get("/", (req, res) => res.send(page("Entre na comunidade com segurança.", 
     '<p>Autorize sua conta Discord para concluir a verificação e receber o cargo configurado pela administração.</p><a class="btn" href="/auth/login">Verificar com Discord</a><a class="btn secondary" href="/sobre">Como funciona</a>')));
   app.get("/sobre", (req, res) => res.send(page("Como funciona", 
