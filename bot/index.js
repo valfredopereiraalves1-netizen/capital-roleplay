@@ -139,26 +139,36 @@ const ticketTypes = [
 const purchaseType = { id: "compras", label: "Compras", emoji: "🛒" };
 const aiServerDrafts = new Map();
 async function generateAiServerStructure(prompt) {
-  const apiKey = process.env.ALGION_API_KEY;
-  if (!apiKey) throw new Error("ALGION_API_KEY não está configurada na hospedagem.");
-  const response = await fetch("https://api.algion.dev/v1/chat/completions", {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("GEMINI_API_KEY não está configurada na hospedagem.");
+  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" +
+    encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
+  const response = await fetch(endpoint, {
     method: "POST",
-    headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: process.env.ALGION_MODEL || "gpt-4o",
-      temperature: 0.5, max_tokens: 2500,
-      messages: [
-        { role: "system", content: 'Responda somente JSON: {"roles":["Nome"],"categories":[{"name":"Nome","channels":[{"name":"canal","type":"text ou voice"}]}]}. Máximo 15 cargos, 10 categorias e 50 canais. Não dê permissões administrativas aos cargos.' },
-        { role: "user", content: prompt }
-      ]
+      systemInstruction: {
+        parts: [{
+          text: 'Responda somente com JSON válido neste formato: {"roles":["Nome"],"categories":[{"name":"Nome","channels":[{"name":"canal","type":"text ou voice"}]}]}. Máximo 15 cargos, 10 categorias e 50 canais no total. Não inclua permissões administrativas nos cargos. Use nomes apropriados e seguros.'
+        }]
+      },
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.5, maxOutputTokens: 2500, responseMimeType: "application/json" }
     })
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error?.message || "Falha na API de IA: HTTP " + response.status);
-  let raw = data.choices?.[0]?.message?.content;
-  if (!raw) throw new Error("A IA não retornou uma estrutura.");
+  if (!response.ok) {
+    const message = data.error?.message || "Falha na API Gemini: HTTP " + response.status;
+    throw new Error(message);
+  }
+  let raw = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
+  if (!raw) throw new Error(data.promptFeedback?.blockReason
+    ? "A solicitação foi bloqueada pelos filtros de segurança do Gemini."
+    : "A IA não retornou uma estrutura.");
   const fence = String.fromCharCode(96).repeat(3);
-  raw = raw.replace(new RegExp("^" + fence + "(?:json)?\\s*", "i"), "").replace(new RegExp("\\s*" + fence + "$"), "").trim();
+  raw = raw.replace(new RegExp("^" + fence + "(?:json)?\\s*", "i"), "")
+    .replace(new RegExp("\\s*" + fence + "$"), "").trim();
   const result = JSON.parse(raw);
   if (!Array.isArray(result.roles) || !Array.isArray(result.categories)) throw new Error("Resposta da IA incompleta.");
   result.roles = result.roles.slice(0,15).map(v => String(v).trim()).filter(Boolean);
