@@ -155,10 +155,14 @@ const developmentCommand = new SlashCommandBuilder()
   .setName("painel-desenvolvimento")
   .setDescription("Publica o painel de acompanhamento do desenvolvimento do RP.");
 
+const toolsPanelCommand = new SlashCommandBuilder()
+  .setName("ferramentas")
+  .setDescription("Exibe o catálogo de ferramentas importado do projeto 11M.");
+
 async function registerCommands() {
   const rest = new REST({ version: "10" }).setToken(TOKEN);
   const verification = await verificationReady;
-  const body = [panelCommand.toJSON(), paymentCommand.toJSON(), purchasesCommand.toJSON(), developmentCommand.toJSON(), sorteioCommand.toJSON(), rankingCommand.toJSON(), nitroFreeCommand.toJSON(), verification.command.toJSON()];
+  const body = [panelCommand.toJSON(), paymentCommand.toJSON(), purchasesCommand.toJSON(), developmentCommand.toJSON(), toolsPanelCommand.toJSON(), sorteioCommand.toJSON(), rankingCommand.toJSON(), nitroFreeCommand.toJSON(), verification.command.toJSON()];
   if (GUILD_ID) {
     await rest.put(Routes.applicationGuildCommands(client.application.id, GUILD_ID), { body });
     console.log("Comandos /painel-tickets, /compras e /painel-desenvolvimento registrados no servidor", GUILD_ID);
@@ -533,6 +537,86 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const tasks = getPanelTasks(interaction.message);
       statuses[index] = nextTaskStatus(currentStatus);
       await interaction.update(developmentPanel(statuses, tasks));
+      return;
+    }
+
+    if (interaction.isChatInputCommand() && interaction.commandName === "ferramentas") {
+      const toolCatalog = [
+        ["Limpar DMs", "limpar-dms"],
+        ["Fechar DMs", "fechar-dms"],
+        ["Sair de Grupos", "sair-grupos"],
+        ["Sair de Servidores", "sair-servidores"],
+        ["Remover Amizades", "remover-amizades"],
+        ["Clonar Site", "clonar-site"],
+        ["Farm Call", "farm-call"],
+        ["Flodar Canais", "flodar-canais"],
+        ["Extrair Mensagens", "extrair-mensagens"],
+        ["Alternar Status", "alternar-status"],
+        ["Divulgação", "divulgacao"],
+        ["Backup Mensagens", "backup-mensagens"],
+        ["Remover OAuth2", "remover-oauth2"],
+        ["Rich Presence", "rich-presence"],
+        ["Auto Bump", "auto-bump"],
+        ["Criar Servidor com IA", "criar-servidor-ia"],
+        ["Clonar Servidor", "clonar-servidor"],
+      ];
+
+      const menu = new StringSelectMenuBuilder()
+        .setCustomId("metropole:tools-catalog")
+        .setPlaceholder("Selecione uma ferramenta do catálogo")
+        .addOptions(toolCatalog.map(([label, value]) => ({
+          label,
+          value,
+          description: "Nome preservado do catálogo original.",
+        })));
+
+      const embed = new EmbedBuilder()
+        .setColor(0x1677d2)
+        .setTitle("METRÓPOLE | Catálogo de ferramentas")
+        .setDescription(
+          "Os nomes originais foram preservados. Este painel é apenas um catálogo: " +
+          "as opções ainda não executam ações."
+        )
+        .setFooter({ text: "Metrópole Roleplay • Catálogo importado" });
+
+      await interaction.reply({
+        embeds: [embed],
+        components: [new ActionRowBuilder().addComponents(menu)],
+        ephemeral: true,
+      });
+      return;
+    }
+
+    if (interaction.isStringSelectMenu() && interaction.customId === "metropole:tools-catalog") {
+      const selected = interaction.values[0];
+      const labels = {
+        "limpar-dms": "Limpar DMs",
+        "fechar-dms": "Fechar DMs",
+        "sair-grupos": "Sair de Grupos",
+        "sair-servidores": "Sair de Servidores",
+        "remover-amizades": "Remover Amizades",
+        "clonar-site": "Clonar Site",
+        "farm-call": "Farm Call",
+        "flodar-canais": "Flodar Canais",
+        "extrair-mensagens": "Extrair Mensagens",
+        "alternar-status": "Alternar Status",
+        "divulgacao": "Divulgação",
+        "backup-mensagens": "Backup Mensagens",
+        "remover-oauth2": "Remover OAuth2",
+        "rich-presence": "Rich Presence",
+        "auto-bump": "Auto Bump",
+        "criar-servidor-ia": "Criar Servidor com IA",
+        "clonar-servidor": "Clonar Servidor",
+      };
+      const label = labels[selected];
+      if (!label) {
+        await interaction.reply({ content: "Opção inválida.", ephemeral: true });
+        return;
+      }
+      await interaction.reply({
+        content: "**" + label + "** está no catálogo, mas sua execução ainda não foi integrada ao Metrópole.",
+        ephemeral: true,
+      });
       return;
     }
 
