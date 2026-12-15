@@ -678,8 +678,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
           });
           await entersState(connection, VoiceConnectionStatus.Ready, 15_000);
           farmCallConnections.set(interaction.guildId, { connection, ownerId: interaction.user.id, channelId: voiceChannel.id });
-          connection.on("destroyed", () => {
-            if (farmCallConnections.get(interaction.guildId)?.connection === connection) farmCallConnections.delete(interaction.guildId);
+          connection.on("stateChange", (_oldState, newState) => {
+            if (newState.status === VoiceConnectionStatus.Destroyed &&
+                farmCallConnections.get(interaction.guildId)?.connection === connection) {
+              farmCallConnections.delete(interaction.guildId);
+            }
           });
           const disconnectRow = new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId("farm-call:disconnect").setLabel("Desconectar").setStyle(ButtonStyle.Danger)
