@@ -22,6 +22,8 @@ const {
   SlashCommandBuilder,
 } = require("discord.js");
 
+const { joinVoiceChannel, entersState, VoiceConnectionStatus } = require("@discordjs/voice");
+
 const { sorteioCommand, handleGiveawayInteraction } = require("./giveaways");
 const { rankingCommand, initRankingTracking, handleRankingInteraction } = require("./rankings");
 const { nitroFreeCommand, initNitroFree, handleNitroFreeInteraction } = require("./nitro-free");
@@ -126,6 +128,7 @@ if (!TOKEN) {
 }
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildInvites] });
+const farmCallConnections = new Map();
 const verificationReady = import("./verification.mjs").then(({ initVerification }) => initVerification(client));
 initRankingTracking(client);
 initNitroFree(client);
@@ -646,6 +649,53 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
     if (interaction.isStringSelectMenu() && interaction.customId === "metropole:tools-catalog") {
       const selected = interaction.values[0];
+      if (selected === "farm-call") {
+        const voiceChannel = interaction.member?.voice?.channel;
+        if (!voiceChannel || !interaction.guild) {
+          await interaction.reply({ content: "Entre em um canal de voz deste servidor antes de iniciar o Farm Call.", ephemeral: true });
+          return;
+        }
+        const existing = farmCallConnections.get(interaction.guildId);
+        if (existing?.state?.status === VoiceConnectionStatus.Ready) {
+          await interaction.reply({ content: "O Metrópole já está conectado a um canal de voz neste servidor.", ephemeral: true });
+          return;
+        }
+        const botMember = interaction.guild.members.me;
+        const permissions = voiceChannel.permissionsFor(botMember);
+        if (!permissions?.has(PermissionFlagsBits.Connect)) {
+          await interaction.reply({ content: "O Metrópole não tem permissão para entrar nesse canal de voz.", ephemeral: true });
+          return;
+        }
+        await interaction.deferReply({ ephemeral: true });
+        let connection;
+        try {
+          connection = joinVoiceChannel({
+            channelId: voiceChannel.id,
+            guildId: interaction.guildId,
+            adapterCreator: interaction.guild.voiceAdapterCreator,
+            selfDeaf: true,
+            selfMute: true,
+          });
+          await entersState(connection, VoiceConnectionStatus.Ready, 15_000);
+          farmCallConnections.set(interaction.guildId, { connection, ownerId: interaction.user.id, channelId: voiceChannel.id });
+          connection.on("destroyed", () => {
+            if (farmCallConnections.get(interaction.guildId)?.connection === connection) farmCallConnections.delete(interaction.guildId);
+          });
+          const disconnectRow = new ActionRowBuilder().addComponents(
+            new ButtonBuilder().setCustomId("farm-call:disconnect").setLabel("Desconectar").setStyle(ButtonStyle.Danger)
+          );
+          await interaction.editReply({
+            content: "Farm Call iniciado. **Metrópole** está conectado em " + voiceChannel.toString() + ".",
+            components: [disconnectRow],
+          });
+        } catch (error) {
+          if (connection) connection.destroy();
+          farmCallConnections.delete(interaction.guildId);
+          console.error("[FARM CALL]", error);
+          await interaction.editReply({ content: "Não foi possível conectar o Metrópole ao canal de voz. Verifique as permissões do bot e tente novamente." });
+        }
+        return;
+      }
       if (selected === "criar-servidor-ia") {
         const modal = new ModalBuilder().setCustomId("metropole:ai-server:prompt").setTitle("Criar servidor com IA");
         const input = new TextInputBuilder().setCustomId("prompt").setLabel("Descreva o servidor que deseja montar")
@@ -741,6 +791,22 @@ client.on(Events.InteractionCreate, async (interaction) => {
         console.error("[AI SERVER CREATOR CREATE]",error);
         await interaction.editReply({content:"A criação foi interrompida: "+error.message,embeds:[],components:[]});
       }
+      return;
+    }
+
+    if (interaction.isButton() && interaction.customId === "farm-call:disconnect") {
+      const active = farmCallConnections.get(interaction.guildId);
+      if (!active) {
+        await interaction.reply({ content: "O Metrópole não está conectado a um canal de voz neste servidor.", ephemeral: true });
+        return;
+      }
+      if (active.ownerId !== interaction.user.id && !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+        await interaction.reply({ content: "Somente quem iniciou o Farm Call ou um administrador pode desconectar o bot.", ephemeral: true });
+        return;
+      }
+      active.connection.destroy();
+      farmCallConnections.delete(interaction.guildId);
+      await interaction.update({ content: "Farm Call encerrado. O Metrópole saiu do canal de voz.", components: [] });
       return;
     }
 
