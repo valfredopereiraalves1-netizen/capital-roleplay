@@ -137,6 +137,50 @@ const ticketTypes = [
   { id: "equipe", label: "Assuntos da equipe", emoji: "🛡️" },
 ];
 const purchaseType = { id: "compras", label: "Compras", emoji: "🛒" };
+const aiServerDrafts = new Map();
+async function generateAiServerStructure(prompt) {
+  const apiKey = process.env.ALGION_API_KEY;
+  if (!apiKey) throw new Error("ALGION_API_KEY não está configurada na hospedagem.");
+  const response = await fetch("https://api.algion.dev/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: process.env.ALGION_MODEL || "gpt-4o",
+      temperature: 0.5, max_tokens: 2500,
+      messages: [
+        { role: "system", content: 'Responda somente JSON: {"roles":["Nome"],"categories":[{"name":"Nome","channels":[{"name":"canal","type":"text ou voice"}]}]}. Máximo 15 cargos, 10 categorias e 50 canais. Não dê permissões administrativas aos cargos.' },
+        { role: "user", content: prompt }
+      ]
+    })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error?.message || "Falha na API de IA: HTTP " + response.status);
+  let raw = data.choices?.[0]?.message?.content;
+  if (!raw) throw new Error("A IA não retornou uma estrutura.");
+  const fence = String.fromCharCode(96).repeat(3);
+  raw = raw.replace(new RegExp("^" + fence + "(?:json)?\\s*", "i"), "").replace(new RegExp("\\s*" + fence + "$"), "").trim();
+  const result = JSON.parse(raw);
+  if (!Array.isArray(result.roles) || !Array.isArray(result.categories)) throw new Error("Resposta da IA incompleta.");
+  result.roles = result.roles.slice(0,15).map(v => String(v).trim()).filter(Boolean);
+  result.categories = result.categories.slice(0,10).map(c => ({
+    name: String(c.name || "categoria").trim().slice(0,90),
+    channels: (Array.isArray(c.channels) ? c.channels : []).slice(0,10).map(ch => ({
+      name: String(ch.name || "canal").toLowerCase().replace(/[^a-z0-9-]/g,"-").replace(/-+/g,"-").slice(0,90),
+      type: ch.type === "voice" ? "voice" : "text"
+    }))
+  }));
+  const count = result.categories.reduce((n,c) => n + c.channels.length, 0);
+  if (!result.categories.length || count > 50) throw new Error("Estrutura fora dos limites permitidos.");
+  return result;
+}
+function aiStructurePreview(data) {
+  const roles = data.roles.map(v => "• " + v).join("\n") || "Nenhum";
+  const cats = data.categories.map(c => "**" + c.name + "**\n" + c.channels.map(ch => (ch.type === "voice" ? "🔊 " : "# ") + ch.name).join("\n")).join("\n\n");
+  return new EmbedBuilder().setColor(0x1677d2).setTitle("Estrutura gerada pela IA")
+    .setDescription(("**Cargos**\n" + roles + "\n\n**Categorias e canais**\n" + cats).slice(0,4000))
+    .setFooter({text:"A estrutura será criada neste servidor após sua confirmação."});
+}
+
 
 const panelCommand = new SlashCommandBuilder()
   .setName("painel-tickets")
@@ -589,6 +633,15 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
     if (interaction.isStringSelectMenu() && interaction.customId === "metropole:tools-catalog") {
       const selected = interaction.values[0];
+      if (selected === "criar-servidor-ia") {
+        const modal = new ModalBuilder().setCustomId("metropole:ai-server:prompt").setTitle("Criar servidor com IA");
+        const input = new TextInputBuilder().setCustomId("prompt").setLabel("Descreva o servidor que deseja montar")
+          .setStyle(TextInputStyle.Paragraph).setPlaceholder("Ex.: servidor de roleplay com polícia, hospital e comunidade")
+          .setRequired(true).setMaxLength(1000);
+        modal.addComponents(new ActionRowBuilder().addComponents(input));
+        await interaction.showModal(modal);
+        return;
+      }
       const labels = {
         "limpar-dms": "Limpar DMs",
         "fechar-dms": "Fechar DMs",
@@ -617,6 +670,64 @@ client.on(Events.InteractionCreate, async (interaction) => {
         content: "**" + label + "** está no catálogo, mas sua execução ainda não foi integrada ao Metrópole.",
         ephemeral: true,
       });
+      return;
+    }
+
+
+    if (interaction.isModalSubmit() && interaction.customId === "metropole:ai-server:prompt") {
+      await interaction.deferReply({ephemeral:true});
+      try {
+        const data = await generateAiServerStructure(interaction.fields.getTextInputValue("prompt").trim());
+        aiServerDrafts.set(interaction.user.id,{guildId:interaction.guildId,data});
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setCustomId("metropole:ai-server:confirm").setLabel("Criar no servidor atual").setStyle(ButtonStyle.Success),
+          new ButtonBuilder().setCustomId("metropole:ai-server:cancel").setLabel("Cancelar").setStyle(ButtonStyle.Secondary)
+        );
+        await interaction.editReply({embeds:[aiStructurePreview(data)],components:[row]});
+      } catch(error) {
+        console.error("[AI SERVER CREATOR]",error);
+        await interaction.editReply({content:"Não foi possível gerar a estrutura: " + error.message});
+      }
+      return;
+    }
+    if (interaction.isButton() && interaction.customId === "metropole:ai-server:cancel") {
+      aiServerDrafts.delete(interaction.user.id);
+      await interaction.update({content:"Criação cancelada.",embeds:[],components:[]});
+      return;
+    }
+    if (interaction.isButton() && interaction.customId === "metropole:ai-server:confirm") {
+      const draft = aiServerDrafts.get(interaction.user.id);
+      if (!draft || draft.guildId !== interaction.guildId) {
+        await interaction.reply({content:"Não há estrutura pendente. Gere uma nova.",ephemeral:true});
+        return;
+      }
+      if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels) || !interaction.memberPermissions?.has(PermissionFlagsBits.ManageRoles)) {
+        await interaction.reply({content:"Você precisa das permissões Gerenciar Canais e Gerenciar Cargos.",ephemeral:true});
+        return;
+      }
+      await interaction.deferUpdate();
+      try {
+        let roles = 0, channels = 0;
+        for (const name of draft.data.roles) {
+          await interaction.guild.roles.create({name,permissions:[],reason:"Estrutura criada pela IA do Metrópole"});
+          roles++;
+        }
+        for (const item of draft.data.categories) {
+          const category = await interaction.guild.channels.create({name:item.name,type:ChannelType.GuildCategory,reason:"Estrutura criada pela IA do Metrópole"});
+          for (const ch of item.channels) {
+            await interaction.guild.channels.create({
+              name:ch.name,type:ch.type === "voice" ? ChannelType.GuildVoice : ChannelType.GuildText,
+              parent:category.id,reason:"Estrutura criada pela IA do Metrópole"
+            });
+            channels++;
+          }
+        }
+        aiServerDrafts.delete(interaction.user.id);
+        await interaction.editReply({content:"Estrutura criada!\nCargos: **"+roles+"**\nCanais: **"+channels+"**\nCategorias: **"+draft.data.categories.length+"**",embeds:[],components:[]});
+      } catch(error) {
+        console.error("[AI SERVER CREATOR CREATE]",error);
+        await interaction.editReply({content:"A criação foi interrompida: "+error.message,embeds:[],components:[]});
+      }
       return;
     }
 
