@@ -141,7 +141,10 @@ const aiServerDrafts = new Map();
 async function generateAiServerStructure(prompt) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY não está configurada na hospedagem.");
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const configuredModel = process.env.GEMINI_MODEL;
+  const model = !configuredModel || configuredModel === "gemini-2.5-flash"
+    ? "gemini-3.5-flash-lite"
+    : configuredModel;
   const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" +
     encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
   const response = await fetch(endpoint, {
