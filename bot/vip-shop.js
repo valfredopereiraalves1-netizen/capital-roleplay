@@ -34,6 +34,7 @@ const VIPS = [
   { id: "1573480141387071488", name: "VIP POLÍCIA PLUS", price: 30, color: "#a477ed", emoji: "🔫" },
   { id: "1571697325615611914", name: "VIP MAGNATA", price: 30, color: "#d7ed32", emoji: "👑" },
   { id: "1571607415676207244", name: "EXECUTIVO / VICE PRESIDENTE", price: 60, color: "#d6b45a", emoji: "🤵" },
+  { id: "1583116852916125766", name: "VIP MATADOR", price: 80, color: "#d93636", emoji: "⚔️" },
 ];
 let store = { panel: null };
 let writeQueue = Promise.resolve();
